@@ -170,9 +170,7 @@
       <text class="focus-quote-line {{quoteAnimPhase === 1 ? 'quote-fade-a' : (quoteAnimPhase === 2 ? 'quote-fade-b' : '')}}" catchtap="nextQuote">「{{currentQuote}}」</text>
 
       <view wx:if="{{pendingSyncCount > 0}}" class="timer-foot">
-        <text class="sync-warn" bindtap="retrySyncFocus">
-          {{pendingSyncCount}} 条记录待同步（点击重试）
-        </text>
+        <text class="sync-warn" bindtap="retrySyncFocus">{{pendingSyncCount}} 条记录待同步（点击重试）</text>
       </view>
     </view>
 

@@ -152,7 +152,11 @@
               <text class="week-time">{{c.startTime}}-{{c.endTime}}</text>
               <view class="week-main">
                 <text class="week-name">{{c.courseName}}</text>
-                <text class="week-sub">{{c.period}}{{c.classroom ? ' · ' + c.classroom : ''}}{{c.teacher ? ' · ' + c.teacher : ''}}</text>
+                <view class="week-sub-row">
+                  <text class="week-sub-item">{{c.period}}</text>
+                  <text wx:if="{{c.classroom}}" class="week-sub-item">· {{c.classroom}}</text>
+                  <text wx:if="{{c.teacher}}" class="week-sub-item">· {{c.teacher}}</text>
+                </view>
               </view>
               <text class="course-remind" data-id="{{c.id}}" catchtap="onRemindCourse">提醒</text>
               <text class="course-del" data-id="{{c.id}}" data-name="{{c.courseName}}" catchtap="onDeleteCourse">删</text>

@@ -54,9 +54,7 @@
       >
         <view class="plan-top">
           <text class="plan-name">{{item.name}}</text>
-          <text class="badge {{item.status === 'completed' ? 'badge-success' : (item.status === 'paused' ? 'badge-warn' : '')}}">
-            {{item.statusLabel}}
-          </text>
+          <text class="badge {{item.status === 'completed' ? 'badge-success' : (item.status === 'paused' ? 'badge-warn' : '')}}">{{item.statusLabel}}</text>
         </view>
         <text wx:if="{{item.goal}}" class="plan-goal">{{item.goal}}</text>
         <view class="plan-progress-row">

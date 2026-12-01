@@ -1057,10 +1057,14 @@ test("course phone calendar reminders, imminent 20-min highlight, and error fall
   assert.equal(unsupportedRes.ok, false);
   assert.equal(unsupportedRes.reason, "unsupported");
 
-  // 5. WXML bindings in schedule & focus pages
+  // 5. WXML bindings in schedule & focus pages + real-device badge & wrap regressions
   const scheduleWxml = readMp("pages/schedule/schedule.wxml");
   assert.ok(scheduleWxml.includes("onRemindNextOrDay") && scheduleWxml.includes("onRemindCourse"), "schedule.wxml must wire calendar reminder buttons");
   assert.ok(scheduleWxml.includes("status-strip--imminent"), "schedule.wxml must support imminent status highlight");
+  assert.ok(scheduleWxml.includes("week-sub-row") && scheduleWxml.includes("week-sub-item"), "schedule.wxml must wrap week meta tokens via week-sub-row/week-sub-item");
+
+  const plansWxml = readMp("pages/plans/plans.wxml");
+  assert.match(plansWxml, /<text class="badge[^"]*">\{\{item\.statusLabel\}\}<\/text>/, "plans.wxml status badge text must stay single-line to prevent phantom blank rows on iOS");
 
   const focusWxml = readMp("pages/focus/focus.wxml");
   assert.ok(focusWxml.includes("onRemindNextCourse") && focusWxml.includes("course-banner--imminent"), "focus.wxml must wire imminent banner and next-course reminder");
