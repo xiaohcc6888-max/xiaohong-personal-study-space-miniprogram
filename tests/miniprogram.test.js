@@ -935,6 +935,14 @@ test("campus-building-3d perspective framing, deterministic volume/floor occlusi
 
   const buildingJs = fs.readFileSync(path.join(mpRoot, "components/campus-building-3d/campus-building-3d.js"), "utf8");
   assert.ok(buildingJs.includes("getVolumeOrder") && buildingJs.includes("SORTED_VOLUME_FLOORS"), "campus-building-3d must render by deterministic volume & floor buckets");
+  assert.ok(
+    buildingJs.includes("VOLUME_BOUNDS") &&
+      buildingJs.includes("segmentHitsBoxXZ") &&
+      buildingJs.includes("getPropSlot") &&
+      buildingJs.includes("propSlots"),
+    "campus-building-3d must assign props to 5-slot interstitial volume buckets via ray-AABB checks",
+  );
+  assert.ok(!buildingJs.includes("buildingPivotZ"), "campus-building-3d must not use single-plane buildingPivotZ split for props");
   assert.ok(!buildingJs.includes("sceneQueue"), "campus-building-3d must not mix all boxes into a single flat avgZ queue");
   assert.ok(!buildingJs.includes("ctx.ellipse("), "campus-building-3d must not draw cartoon ellipse clouds");
   assert.ok(buildingJs.includes("MOUNTAIN_PEAKS") && buildingJs.includes("PLAZA_LAMPS"), "campus-building-3d must render faceted mountains and plaza lamps");

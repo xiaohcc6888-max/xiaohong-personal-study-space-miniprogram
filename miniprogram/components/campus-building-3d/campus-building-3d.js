@@ -178,6 +178,78 @@ const SORTED_VOLUME_FLOORS = VOLUME_BUCKETS.map((bucket) =>
   Array.from(bucket.values()).sort((a, b) => a.floor - b.floor),
 );
 
+// 预先计算 4 大建筑体量的 XZ 平面包围盒，用于 360° 精准判断林木/路灯/花坛是否被体量遮挡
+const VOLUME_BOUNDS = [0, 1, 2, 3].map(() => ({
+  minX: Infinity,
+  maxX: -Infinity,
+  minZ: Infinity,
+  maxZ: -Infinity,
+}));
+for (let i = 0; i < BOXES.length; i += 1) {
+  const b = BOXES[i];
+  const g = b[7];
+  if (g < 0 || g > 3) continue;
+  const vb = VOLUME_BOUNDS[g];
+  const hx = b[4] * 0.5;
+  const hz = b[6] * 0.5;
+  if (b[1] - hx < vb.minX) vb.minX = b[1] - hx;
+  if (b[1] + hx > vb.maxX) vb.maxX = b[1] + hx;
+  if (b[3] - hz < vb.minZ) vb.minZ = b[3] - hz;
+  if (b[3] + hz > vb.maxZ) vb.maxZ = b[3] + hz;
+}
+
+function segmentHitsBoxXZ(ax, az, bx, bz, box, pad) {
+  let tmin = 0;
+  let tmax = 1;
+  const dx = bx - ax;
+  const dz = bz - az;
+  const xMin = box.minX - pad;
+  const xMax = box.maxX + pad;
+  const zMin = box.minZ - pad;
+  const zMax = box.maxZ + pad;
+
+  if (Math.abs(dx) < 1e-6) {
+    if (ax < xMin || ax > xMax) return false;
+  } else {
+    let t1 = (xMin - ax) / dx;
+    let t2 = (xMax - ax) / dx;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
+    }
+    if (t1 > tmin) tmin = t1;
+    if (t2 < tmax) tmax = t2;
+    if (tmin > tmax) return false;
+  }
+
+  if (Math.abs(dz) < 1e-6) {
+    if (az < zMin || az > zMax) return false;
+  } else {
+    let t1 = (zMin - az) / dz;
+    let t2 = (zMax - az) / dz;
+    if (t1 > t2) {
+      const tmp = t1;
+      t1 = t2;
+      t2 = tmp;
+    }
+    if (t1 > tmin) tmin = t1;
+    if (t2 < tmax) tmax = t2;
+    if (tmin > tmax) return false;
+  }
+
+  return tmin < 0.999 && tmax > 0.001;
+}
+
+function getPropSlot(ex, ez, px, pz, pad, volumeOrder) {
+  for (let k = 0; k < volumeOrder.length; k += 1) {
+    if (segmentHitsBoxXZ(ex, ez, px, pz, VOLUME_BOUNDS[volumeOrder[k]], pad)) {
+      return k;
+    }
+  }
+  return 4;
+}
+
 const LIGHT_CENTER_SLOT = { x: 0, y: 0, z: 0, ok: false };
 
 /**
@@ -1102,26 +1174,32 @@ Component({
         }
       }
 
-      // ── 7. 校园林木与南广场路灯前后景分离（建筑中心深度为界） ──
-      const centerDepth = project(0, 10, 0);
-      const buildingPivotZ = centerDepth ? centerDepth.z : effDist;
-      const backProps = [];
-      const frontProps = [];
+      // ── 7. 校园林木、南广场路灯与花坛按射线-AABB 五槽位穿插分配（彻底解决 360° 透视穿模） ──
+      const volumeOrder = getVolumeOrder(ex, ez);
+      const propSlots = [[], [], [], [], []];
+      const treeBlossomSolid = mixRgb(treeBlossom, treeB, 0.22);
 
       for (let i = 0; i < GROVE_SPOTS.length; i += 1) {
         const spot = GROVE_SPOTS[i];
         const sc = 0.85 + (i % 4) * 0.16;
-        const centerP = project(spot[0], 4.8 * sc, spot[1]);
+        const centerP = project(spot[0], 5.2 * sc, spot[1]);
         const topP = project(spot[0], 8.6 * sc, spot[1]);
         const baseP = project(spot[0], 0, spot[1]);
         if (!centerP || !topP || !baseP) continue;
-        const r = Math.max(2.4, Math.abs(baseP.y - topP.y) * 0.52);
+        const r = Math.max(2.2, Math.abs(baseP.y - topP.y) * 0.39);
         const fogT = clamp((centerP.z - 210) / 340, 0, 0.45);
-        const rawCol = i % 7 === 0 ? treeBlossom : i % 2 === 0 ? treeA : treeB;
+        const rawCol = i % 7 === 0 ? treeBlossomSolid : i % 2 === 0 ? treeA : treeB;
         const col = fogT > 0 ? mixRgb(rawCol, fogCol, fogT) : rawCol;
-        const item = { kind: "tree", z: centerP.z, cx: centerP.x, cy: centerP.y, by: baseP.y, r, col };
-        if (centerP.z > buildingPivotZ + 12) backProps.push(item);
-        else frontProps.push(item);
+        const slot = getPropSlot(ex, ez, spot[0], spot[1], 5.0, volumeOrder);
+        propSlots[slot].push({
+          kind: "tree",
+          z: centerP.z,
+          cx: centerP.x,
+          cy: centerP.y,
+          by: baseP.y,
+          r,
+          col,
+        });
       }
 
       for (let i = 0; i < PLAZA_LAMPS.length; i += 1) {
@@ -1129,28 +1207,76 @@ Component({
         const bP = project(lx, 0, lz);
         const tP = project(lx, 7.6, lz);
         if (!bP || !tP) continue;
-        const item = { kind: "pole", z: bP.z, bx: bP.x, by: bP.y, tx: tP.x, ty: tP.y };
-        if (bP.z > buildingPivotZ + 12) backProps.push(item);
-        else frontProps.push(item);
+        const slot = getPropSlot(ex, ez, lx, lz, 1.5, volumeOrder);
+        propSlots[slot].push({
+          kind: "pole",
+          z: bP.z,
+          bx: bP.x,
+          by: bP.y,
+          tx: tP.x,
+          ty: tP.y,
+        });
+      }
+
+      const flowerSpots = [
+        [-10, 1.4, "#d97b84"],
+        [-5, 1.4, "#4b8568"],
+        [0, 1.4, "#e28d94"],
+        [5, 1.4, "#529172"],
+        [10, 1.4, "#d97b84"],
+      ];
+      for (let i = 0; i < flowerSpots.length; i += 1) {
+        const [fxp, fyp, fcol] = flowerSpots[i];
+        const p = project(fxp, fyp, 1.8);
+        if (!p) continue;
+        const slot = getPropSlot(ex, ez, fxp, 1.8, 1.5, volumeOrder);
+        propSlots[slot].push({
+          kind: "flower",
+          z: p.z,
+          x: p.x,
+          y: p.y,
+          r: clamp(360 / p.z, 1.8, 3.4),
+          col: fcol,
+        });
       }
 
       const drawPropItem = (item) => {
         if (item.kind === "tree") {
-          ctx.strokeStyle = "rgba(86, 70, 56, 0.72)";
+          // 1. 树底接地投影（严禁使用 ctx.ellipse）
+          ctx.save();
+          ctx.translate(item.cx, item.by);
+          ctx.scale(1.18, 0.38);
+          ctx.fillStyle = "rgba(18, 30, 38, 0.24)";
+          ctx.beginPath();
+          ctx.arc(0, 0, item.r * 0.88, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 2. 树干
+          ctx.strokeStyle = "rgba(76, 60, 48, 0.90)";
           ctx.lineWidth = Math.max(1.2, item.r * 0.22);
           ctx.beginPath();
           ctx.moveTo(item.cx, item.by);
-          ctx.lineTo(item.cx, item.cy);
+          ctx.lineTo(item.cx, item.cy + item.r * 0.35);
           ctx.stroke();
 
-          ctx.fillStyle = rgbStr(item.col, 0.96);
+          // 3. 树冠暗部底座 + 主冠（带轻微轮廓描边）+ 左上受光高光
+          ctx.fillStyle = rgbStr(item.col, 0.84);
+          ctx.beginPath();
+          ctx.arc(item.cx + item.r * 0.08, item.cy + item.r * 0.16, item.r * 0.92, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = rgbStr(item.col, 0.98);
+          ctx.strokeStyle = rgbaStr(mixRgb(item.col, [18, 30, 38], 0.42), 0.36);
+          ctx.lineWidth = 0.7;
           ctx.beginPath();
           ctx.arc(item.cx, item.cy, item.r, 0, Math.PI * 2);
           ctx.fill();
+          ctx.stroke();
 
-          ctx.fillStyle = rgbStr(item.col, 1.12);
+          ctx.fillStyle = rgbStr(item.col, 1.14);
           ctx.beginPath();
-          ctx.arc(item.cx - item.r * 0.26, item.cy - item.r * 0.24, item.r * 0.58, 0, Math.PI * 2);
+          ctx.arc(item.cx - item.r * 0.26, item.cy - item.r * 0.24, item.r * 0.56, 0, Math.PI * 2);
           ctx.fill();
         } else if (item.kind === "pole") {
           ctx.strokeStyle = rgbaStr(night > 0.5 ? [140, 162, 184] : [82, 96, 108], 0.72);
@@ -1165,15 +1291,20 @@ Component({
             ctx.arc(item.tx, item.ty, 2.2, 0, Math.PI * 2);
             ctx.fill();
           }
+        } else if (item.kind === "flower") {
+          ctx.fillStyle = "rgba(18, 30, 38, 0.22)";
+          ctx.beginPath();
+          ctx.arc(item.x, item.y + item.r * 0.35, item.r * 0.95, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = item.col;
+          ctx.beginPath();
+          ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+          ctx.fill();
         }
       };
 
-      backProps.sort((a, b) => b.z - a.z);
-      for (let i = 0; i < backProps.length; i += 1) {
-        drawPropItem(backProps[i]);
-      }
-
-      // ── 8. 按建筑体量 + 逐层自底向上精确绘制（彻底杜绝错层悬挑穿模） ──
+      // ── 8. 按建筑体量 + 逐层自底向上穿插绘制（彻底杜绝错层悬挑与树体穿模） ──
       const drawLightStrip = (b) => {
         if (lamp <= 0.05) return;
         const { px, py, pz, hx, hz, isAlongZ, lightNormal } = b;
@@ -1209,8 +1340,15 @@ Component({
       };
 
       ctx.lineCap = "round";
-      const volumeOrder = getVolumeOrder(ex, ez);
       for (let v = 0; v < volumeOrder.length; v += 1) {
+        const slotItems = propSlots[v];
+        if (slotItems.length > 0) {
+          slotItems.sort((a, b) => b.z - a.z);
+          for (let i = 0; i < slotItems.length; i += 1) {
+            drawPropItem(slotItems[i]);
+          }
+        }
+
         const volIdx = volumeOrder[v];
         const floors = SORTED_VOLUME_FLOORS[volIdx];
         for (let fIdx = 0; fIdx < floors.length; fIdx += 1) {
@@ -1245,28 +1383,13 @@ Component({
         }
       }
 
-      // 绘制连庭前方花坛绿植点缀（呼应 cover-ocean.png 中庭花丛）
-      const flowerSpots = [
-        [-10, 1.4, "#d97b84"],
-        [-5, 1.4, "#4b8568"],
-        [0, 1.4, "#e28d94"],
-        [5, 1.4, "#529172"],
-        [10, 1.4, "#d97b84"],
-      ];
-      for (let i = 0; i < flowerSpots.length; i += 1) {
-        const [fxp, fyp, fcol] = flowerSpots[i];
-        const p = project(fxp, fyp, 1.8);
-        if (!p || p.z > buildingPivotZ + 22) continue;
-        ctx.fillStyle = fcol;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, clamp(380 / p.z, 1.8, 3.6), 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // ── 9. 前景林木与广场路灯 ──
-      frontProps.sort((a, b) => b.z - a.z);
-      for (let i = 0; i < frontProps.length; i += 1) {
-        drawPropItem(frontProps[i]);
+      // ── 9. 位于全部建筑前方的林木、路灯与花坛 ──
+      const frontSlot = propSlots[4];
+      if (frontSlot.length > 0) {
+        frontSlot.sort((a, b) => b.z - a.z);
+        for (let i = 0; i < frontSlot.length; i += 1) {
+          drawPropItem(frontSlot[i]);
+        }
       }
     },
 
