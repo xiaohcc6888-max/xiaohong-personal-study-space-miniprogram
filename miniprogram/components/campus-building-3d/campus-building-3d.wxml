@@ -1,0 +1,65 @@
+<view class="b3d-card">
+  <!-- 顶部栏置于画布容器外上方，确保不被开发者工具原生 <canvas> 层遮挡 -->
+  <view class="b3d-headbar">
+    <view class="b3d-badge">
+      <view class="b3d-badge-dot-live" />
+      <text class="b3d-badge-title">仓前行政楼 · 3D</text>
+      <text class="b3d-badge-dot">·</text>
+      <text class="b3d-badge-period">{{periodLabel}}</text>
+    </view>
+
+    <view class="b3d-tools">
+      <view wx:if="{{!showPhoto}}" class="b3d-tool-btn" hover-class="tap-bounce" bindtap="onTogglePause">
+        {{paused ? '继续' : '暂停'}}
+      </view>
+      <view wx:if="{{!showPhoto}}" class="b3d-tool-btn" hover-class="tap-bounce" bindtap="onResetView">
+        重置
+      </view>
+      <view
+        class="b3d-tool-btn {{showPhoto ? 'b3d-tool-btn--active' : ''}}"
+        hover-class="tap-bounce"
+        bindtap="onTogglePhoto"
+      >
+        {{showPhoto ? '3D模型' : '实景对照'}}
+      </view>
+    </view>
+  </view>
+
+  <view class="b3d-stage {{showPhoto ? 'b3d-stage--photo' : ''}}">
+    <canvas
+      wx:if="{{active && !masked && !showPhoto}}"
+      id="campus3d"
+      type="2d"
+      class="b3d-canvas"
+      disable-scroll="true"
+      bindtouchstart="onTouchStart"
+      catchtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+      bindtouchcancel="onTouchEnd"
+    />
+
+    <image
+      wx:if="{{showPhoto || masked || !active}}"
+      class="b3d-photo b3d-photo--visible"
+      src="/assets/campus/building.jpg"
+      mode="aspectFill"
+    />
+  </view>
+
+  <!-- 底部视角预设条与手势提示置于画布外下方，始终清晰可点击 -->
+  <view class="b3d-footbar">
+    <view wx:if="{{!showPhoto}}" class="b3d-presets">
+      <view
+        wx:for="{{presets}}"
+        wx:key="key"
+        class="b3d-preset {{activePreset === item.key ? 'b3d-preset--active' : ''}}"
+        hover-class="tap-bounce"
+        data-key="{{item.key}}"
+        bindtap="onSelectPreset"
+      >
+        {{item.label}}
+      </view>
+    </view>
+    <text wx:else class="b3d-photo-caption">杭州师范大学仓前校区行政楼实景</text>
+  </view>
+</view>

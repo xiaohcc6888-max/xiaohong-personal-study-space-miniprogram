@@ -1,0 +1,431 @@
+/* ── 静谧微动效 keyframes（纯匀速旋转与柔光呼吸，零位移、零弹跳、零震动） ── */
+@keyframes calmOrbSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes calmSoftGlow {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes calmBarGlide {
+  0% {
+    transform: translateX(-80%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes calmSkelPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes calmRevealFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── 完整版玻璃加载徽章 + 骨架占位 ── */
+.calm-loader-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+  animation: calmRevealFade 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.calm-loader-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28rpx;
+  background: var(--mp-card-bg);
+  border: 2rpx solid var(--mp-card-border);
+  box-shadow: var(--mp-shadow);
+  padding: 46rpx 32rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.calm-topbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4rpx;
+  background: var(--mp-accent-soft);
+  overflow: hidden;
+}
+
+.calm-topbar-runner {
+  width: 45%;
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, transparent 0%, var(--mp-accent) 50%, transparent 100%);
+  animation: calmBarGlide 1.8s linear infinite;
+}
+
+.calm-icon-stage {
+  position: relative;
+  width: 96rpx;
+  height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20rpx;
+}
+
+.calm-icon-glow {
+  position: absolute;
+  left: -14rpx;
+  right: -14rpx;
+  top: -14rpx;
+  bottom: -14rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--mp-accent-soft) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.calm-title {
+  display: block;
+  font-family: var(--mp-title-font);
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+  letter-spacing: 1rpx;
+}
+
+.calm-subtitle {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: var(--mp-muted);
+}
+
+/* ── 紧凑模式（用于待办列表或局部同步） ── */
+.calm-compact {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  padding: 34rpx 24rpx;
+  animation: calmRevealFade 0.24s ease both;
+}
+
+.calm-icon-box--sm {
+  transform: scale(0.56);
+  transform-origin: center;
+  width: 56rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calm-compact-text {
+  font-size: 24rpx;
+  color: var(--mp-muted);
+}
+
+/* ── 5 大静谧图标（对齐 web/src/components/layout/route-loading.tsx） ── */
+.ico-focus {
+  position: relative;
+  width: 88rpx;
+  height: 88rpx;
+}
+
+.ico-ring-outer {
+  position: absolute;
+  left: 6rpx;
+  top: 6rpx;
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 50%;
+  border: 3rpx solid var(--mp-accent-border);
+  box-sizing: border-box;
+}
+
+.ico-ring-inner {
+  position: absolute;
+  left: 20rpx;
+  top: 20rpx;
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  border: 2.5rpx dashed var(--mp-accent-border);
+  box-sizing: border-box;
+}
+
+.ico-orbit-spin {
+  position: absolute;
+  left: 6rpx;
+  top: 6rpx;
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 50%;
+  border: 4rpx solid transparent;
+  border-top-color: var(--mp-accent);
+  box-sizing: border-box;
+  animation: calmOrbSpin 2.4s linear infinite;
+}
+
+.ico-orbit-head {
+  position: absolute;
+  left: 50%;
+  top: -6rpx;
+  width: 10rpx;
+  height: 10rpx;
+  margin-left: -5rpx;
+  border-radius: 50%;
+  background: var(--mp-accent);
+}
+
+.ico-core-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12rpx;
+  height: 12rpx;
+  margin-left: -6rpx;
+  margin-top: -6rpx;
+  border-radius: 50%;
+  background: var(--mp-accent);
+  animation: calmSoftGlow 1.8s ease-in-out infinite;
+}
+
+/* 课表图标 */
+.ico-schedule {
+  position: relative;
+  width: 76rpx;
+  height: 68rpx;
+  margin-top: 8rpx;
+  border-radius: 14rpx;
+  border: 3.5rpx solid var(--mp-accent-border);
+  box-sizing: border-box;
+  padding-top: 18rpx;
+}
+
+.ico-cal-pin {
+  position: absolute;
+  top: -10rpx;
+  width: 5rpx;
+  height: 14rpx;
+  border-radius: 4rpx;
+  background: var(--mp-accent);
+}
+
+.ico-cal-pin--l {
+  left: 18rpx;
+}
+
+.ico-cal-pin--r {
+  right: 18rpx;
+}
+
+.ico-cal-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18rpx;
+  height: 3rpx;
+  background: var(--mp-accent-border);
+}
+
+.ico-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6rpx;
+  padding: 10rpx 12rpx 0;
+}
+
+.ico-cal-cell {
+  height: 10rpx;
+  border-radius: 3rpx;
+  background: var(--mp-accent);
+  animation: calmSoftGlow 1.5s ease-in-out infinite;
+}
+
+.cell-0 { animation-delay: 0ms; }
+.cell-1 { animation-delay: 140ms; }
+.cell-2 { animation-delay: 280ms; }
+.cell-3 { animation-delay: 420ms; }
+.cell-4 { animation-delay: 560ms; }
+.cell-5 { animation-delay: 700ms; }
+
+/* 学习计划路径图标 */
+.ico-plans {
+  position: relative;
+  width: 88rpx;
+  height: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6rpx;
+}
+
+.ico-plan-track {
+  position: absolute;
+  left: 14rpx;
+  right: 14rpx;
+  top: 50%;
+  height: 4rpx;
+  margin-top: -2rpx;
+  border-radius: 4rpx;
+  background: var(--mp-accent-border);
+}
+
+.ico-plan-node {
+  position: relative;
+  z-index: 1;
+  width: 22rpx;
+  height: 22rpx;
+  border-radius: 50%;
+  background: var(--mp-accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.node-0 { transform: translateY(10rpx); }
+.node-1 { transform: translateY(-10rpx); }
+.node-2 { transform: translateY(2rpx); }
+
+.ico-plan-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--mp-accent);
+  animation: calmSoftGlow 1.6s ease-in-out infinite;
+}
+
+.dot-0 { animation-delay: 0ms; }
+.dot-1 { animation-delay: 260ms; }
+.dot-2 { animation-delay: 520ms; }
+
+/* 统计柱图图标 */
+.ico-stats {
+  width: 82rpx;
+  height: 64rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.ico-bar-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 50rpx;
+  padding: 0 4rpx 4rpx;
+}
+
+.ico-bar {
+  width: 8rpx;
+  border-radius: 4rpx;
+  background: var(--mp-accent);
+  animation: calmSoftGlow 1.5s ease-in-out infinite;
+}
+
+.bar-0 { height: 20rpx; animation-delay: 0ms; }
+.bar-1 { height: 34rpx; animation-delay: 140ms; }
+.bar-2 { height: 26rpx; animation-delay: 280ms; }
+.bar-3 { height: 46rpx; animation-delay: 420ms; }
+.bar-4 { height: 36rpx; animation-delay: 560ms; }
+
+.ico-bar-base {
+  height: 3.5rpx;
+  border-radius: 4rpx;
+  background: var(--mp-accent-border);
+}
+
+/* AI 图标 */
+.ico-ai {
+  position: relative;
+  width: 80rpx;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ico-ai-ring {
+  position: absolute;
+  left: 6rpx;
+  top: 6rpx;
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 50%;
+  border: 3.5rpx solid var(--mp-accent-border);
+  box-sizing: border-box;
+}
+
+.ico-ai-dots {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.ico-ai-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--mp-accent);
+  animation: calmSoftGlow 1.5s ease-in-out infinite;
+}
+
+/* ── 极克制玻璃骨架占位卡 ── */
+.calm-skel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.calm-skel-card {
+  border-radius: 26rpx;
+  background: var(--mp-card-bg);
+  border: 2rpx solid var(--mp-card-border);
+  padding: 26rpx 28rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  animation: calmSkelPulse 1.8s ease-in-out infinite;
+}
+
+.calm-skel-card--delay {
+  animation-delay: 0.25s;
+}
+
+.calm-skel-line {
+  height: 22rpx;
+  border-radius: 999rpx;
+  background: var(--mp-accent-soft);
+}
+
+.calm-skel-line--w62 { width: 62%; }
+.calm-skel-line--w88 { width: 88%; height: 18rpx; }
+.calm-skel-line--w45 { width: 45%; height: 18rpx; }
+.calm-skel-line--w52 { width: 52%; }
+.calm-skel-line--w76 { width: 76%; height: 18rpx; }

@@ -1,0 +1,42 @@
+<view wx:if="{{visible}}" class="modal-mask {{themeClass}}" catchtap="onMaskTap">
+  <view class="modal-sheet theme-picker-sheet" catchtap="noop">
+    <view class="sheet-handle-wrap">
+      <view class="sheet-handle" />
+    </view>
+
+    <view class="modal-header theme-picker-head">
+      <view>
+        <text class="modal-title theme-picker-title">空间画卷</text>
+        <text class="theme-picker-sub">轻点切换 6 套静谧实景与色板</text>
+      </view>
+      <view class="theme-done-btn" hover-class="tap-bounce" bindtap="onMaskTap">完成</view>
+    </view>
+
+    <view class="theme-grid">
+      <view
+        wx:for="{{themes}}"
+        wx:key="key"
+        class="theme-card {{current === item.key ? 'theme-card--active' : ''}}"
+        hover-class="tap-bounce"
+        data-key="{{item.key}}"
+        bindtap="onSelect"
+      >
+        <image class="theme-card-img" mode="aspectFill" src="{{item.image}}" />
+        <view class="theme-card-veil"></view>
+
+        <view class="theme-card-top">
+          <view class="theme-mini-ui {{item.isDark ? 'theme-mini-ui--dark' : 'theme-mini-ui--light'}}">
+            <view class="mini-ui-dot" style="background: {{item.accent}};" />
+            <view class="mini-ui-bar" />
+          </view>
+          <view wx:if="{{current === item.key}}" class="theme-check-dot">✓</view>
+        </view>
+
+        <view class="theme-card-bottom">
+          <text class="theme-card-name">{{item.name}}</text>
+          <text class="theme-card-tag">{{item.tag}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

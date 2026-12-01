@@ -1,0 +1,306 @@
+:host {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.amb-layer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  --amb-ripple: rgba(220, 250, 255, 0.54);
+  --amb-density: 1;
+}
+
+.amb-dense {
+  --amb-density: 1.3;
+}
+
+.amb-light {
+  --amb-density: 0.72;
+}
+
+.amb-paused view {
+  animation-play-state: paused !important;
+}
+
+.amb-scene,
+.amb-fx-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.amb-theme-ocean { --amb-ripple: rgba(220, 250, 255, 0.54); }
+.amb-theme-books { --amb-ripple: rgba(255, 224, 168, 0.5); }
+.amb-theme-stars { --amb-ripple: rgba(204, 226, 255, 0.56); }
+.amb-theme-aurora { --amb-ripple: rgba(130, 242, 206, 0.54); }
+.amb-theme-mist { --amb-ripple: rgba(250, 238, 242, 0.5); }
+.amb-theme-khaki { --amb-ripple: rgba(255, 240, 200, 0.48); }
+
+/* ── 海洋蓝 ── */
+@keyframes oceanRippleSpread {
+  0% { opacity: 0; transform: scale(0.25); }
+  25% { opacity: 0.34; }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+
+@keyframes floatGentleY {
+  0%, 100% { opacity: 0.25; transform: translate3d(0, 14rpx, 0); }
+  50% { opacity: 0.6; transform: translate3d(10rpx, -22rpx, 0); }
+}
+
+.ocean-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2rpx solid rgba(232, 252, 255, 0.36);
+  animation: oceanRippleSpread 7.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.ocean-ring-1 { left: 18%; top: 26%; width: 220rpx; height: 76rpx; }
+.ocean-ring-2 { right: 14%; top: 44%; width: 180rpx; height: 62rpx; animation-delay: 3.6s; }
+
+.ocean-orb {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 253, 255, 0.34) 0%, rgba(180, 238, 250, 0.08) 55%, transparent 74%);
+  animation: floatGentleY 9s ease-in-out infinite;
+}
+
+.ocean-orb-1 { left: 16%; top: 20%; width: 72rpx; height: 72rpx; }
+.ocean-orb-2 { right: 18%; top: 32%; width: 52rpx; height: 52rpx; animation-delay: 2.2s; }
+.ocean-orb-3 { left: 46%; top: 68%; width: 64rpx; height: 64rpx; animation-delay: 4.5s; }
+.ocean-orb-4 { right: 26%; bottom: 18%; width: 46rpx; height: 46rpx; animation-delay: 1.3s; }
+
+/* ── 午后图册 ── */
+@keyframes dustRise {
+  0%, 100% { opacity: 0.2; transform: translate3d(0, 12rpx, 0); }
+  50% { opacity: 0.58; transform: translate3d(16rpx, -18rpx, 0); }
+}
+
+.books-beam {
+  position: absolute;
+  left: -10%;
+  top: -8%;
+  width: 90%;
+  height: 62%;
+  background: linear-gradient(125deg, rgba(255, 244, 214, 0.24) 0%, rgba(255, 232, 186, 0.06) 54%, transparent 80%);
+  transform: rotate(-8deg);
+}
+
+.books-mote {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 248, 224, 0.56) 0%, rgba(255, 230, 180, 0.14) 55%, transparent 75%);
+  animation: dustRise 10s ease-in-out infinite;
+}
+
+.books-mote-1 { left: 22%; top: 18%; width: 40rpx; height: 40rpx; }
+.books-mote-2 { left: 42%; top: 30%; width: 26rpx; height: 26rpx; animation-delay: 2.4s; }
+.books-mote-3 { left: 28%; top: 52%; width: 32rpx; height: 32rpx; animation-delay: 4.8s; }
+.books-mote-4 { right: 28%; top: 24%; width: 22rpx; height: 22rpx; animation-delay: 1.5s; }
+
+/* ── 星空 ── */
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.24; }
+  50% { opacity: 0.88; }
+}
+
+@keyframes meteorGlide {
+  0%, 72% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-22deg); }
+  80% { opacity: 0.85; }
+  94%, 100% { opacity: 0; transform: translate3d(-260rpx, 108rpx, 0) rotate(-22deg); }
+}
+
+.star-dot {
+  position: absolute;
+  width: 6rpx;
+  height: 6rpx;
+  border-radius: 50%;
+  background: #e6f0ff;
+  animation: starTwinkle 4.4s ease-in-out infinite;
+}
+
+.star-d1 { left: 16%; top: 14%; }
+.star-d2 { left: 44%; top: 10%; animation-delay: 1.1s; }
+.star-d3 { right: 20%; top: 16%; animation-delay: 2.2s; }
+.star-d4 { left: 28%; top: 26%; animation-delay: 0.7s; }
+.star-d5 { right: 32%; top: 30%; animation-delay: 3.1s; }
+
+.star-cross {
+  position: absolute;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 248, 224, 0.9) 0%, rgba(214, 232, 255, 0.2) 55%, transparent 78%);
+  animation: starTwinkle 5.2s ease-in-out infinite;
+}
+
+.star-c1 { left: 22%; top: 18%; }
+.star-c2 { right: 22%; top: 22%; animation-delay: 2.4s; }
+
+.star-meteor {
+  position: absolute;
+  right: 14%;
+  top: 12%;
+  width: 140rpx;
+  height: 3rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, rgba(255, 249, 232, 0.92) 0%, rgba(196, 224, 255, 0) 100%);
+  animation: meteorGlide 9s ease-out infinite;
+}
+
+/* ── 极光湖岸 ── */
+@keyframes auroraSway {
+  0%, 100% { opacity: 0.48; transform: translate3d(-18rpx, 0, 0); }
+  50% { opacity: 0.78; transform: translate3d(18rpx, 6rpx, 0); }
+}
+
+@keyframes fireflyGlow {
+  0%, 100% { opacity: 0.2; transform: translate3d(0, 0, 0); }
+  50% { opacity: 0.82; transform: translate3d(14rpx, -12rpx, 0); }
+}
+
+.aurora-curtain {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: 0;
+  height: 44%;
+  background: linear-gradient(110deg, transparent 10%, rgba(120, 242, 204, 0.16) 38%, rgba(164, 134, 232, 0.12) 66%, transparent 90%);
+  animation: auroraSway 11s ease-in-out infinite;
+}
+
+.aurora-lake {
+  position: absolute;
+  height: 5rpx;
+  border-radius: 999rpx;
+  background: rgba(126, 234, 198, 0.24);
+  animation: auroraSway 7.5s ease-in-out infinite;
+}
+
+.aurora-lake-1 { left: 20%; bottom: 26%; width: 120rpx; }
+.aurora-lake-2 { right: 18%; bottom: 18%; width: 148rpx; animation-delay: 2.5s; }
+
+.aurora-firefly {
+  position: absolute;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(222, 255, 244, 0.9) 0%, rgba(120, 236, 204, 0.24) 55%, transparent 78%);
+  animation: fireflyGlow 6.8s ease-in-out infinite;
+}
+
+.firefly-1 { left: 22%; bottom: 24%; }
+.firefly-2 { right: 24%; bottom: 30%; animation-delay: 2.1s; }
+.firefly-3 { left: 54%; bottom: 16%; animation-delay: 3.9s; }
+
+/* ── 暮山流雾 ── */
+@keyframes mistDrift {
+  0%, 100% { opacity: 0.45; transform: translate3d(-24rpx, 0, 0); }
+  50% { opacity: 0.72; transform: translate3d(24rpx, -6rpx, 0); }
+}
+
+.mist-bank {
+  position: absolute;
+  left: -12%;
+  width: 124%;
+  height: 160rpx;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(252, 242, 246, 0.26) 0%, transparent 72%);
+  animation: mistDrift 14s ease-in-out infinite;
+}
+
+.mist-b1 { top: 44%; }
+.mist-b2 { top: 60%; animation-delay: 4.5s; }
+.mist-b3 { top: 76%; animation-delay: 8.5s; }
+
+/* ── 卡其色 ── */
+.khaki-sun {
+  position: absolute;
+  right: -12%;
+  top: -8%;
+  width: 440rpx;
+  height: 440rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 248, 224, 0.24) 0%, rgba(255, 232, 186, 0.08) 50%, transparent 74%);
+  animation: auroraSway 12s ease-in-out infinite;
+}
+
+.khaki-mote {
+  position: absolute;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 248, 224, 0.5) 0%, transparent 72%);
+  animation: floatGentleY 8.5s ease-in-out infinite;
+}
+
+.khaki-m1 { right: 22%; top: 24%; }
+.khaki-m2 { right: 34%; top: 42%; animation-delay: 2.6s; }
+.khaki-m3 { left: 48%; top: 32%; animation-delay: 4.8s; }
+
+/* ── 交互层：宁静双圈水波涟漪 + 柔和滑痕 ── */
+@keyframes rippleExpandOuter {
+  0% { opacity: 0.62; transform: translate3d(-50%, -50%, 0) scale(0.14); }
+  100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(1); }
+}
+
+@keyframes rippleExpandInner {
+  0% { opacity: 0.45; transform: translate3d(-50%, -50%, 0) scale(0.1); }
+  100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(0.66); }
+}
+
+@keyframes trailFade {
+  0% { opacity: 0.52; transform: translate3d(-50%, -50%, 0) scale(0.8); }
+  100% { opacity: 0; transform: translate3d(-50%, calc(-50% - 14rpx), 0) scale(1.4); }
+}
+
+.amb-ripple {
+  position: absolute;
+  width: 1rpx;
+  height: 1rpx;
+  pointer-events: none;
+}
+
+.amb-ripple-outer,
+.amb-ripple-inner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 168rpx;
+  height: 168rpx;
+  border-radius: 50%;
+  border: 2rpx solid var(--amb-ripple);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.amb-ripple-outer {
+  animation: rippleExpandOuter 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.amb-ripple-inner {
+  animation: rippleExpandInner 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.amb-trail {
+  position: absolute;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--amb-ripple) 0%, transparent 72%);
+  pointer-events: none;
+  animation: trailFade 0.65s ease-out forwards;
+}

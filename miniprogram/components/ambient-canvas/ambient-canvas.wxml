@@ -1,0 +1,69 @@
+<view
+  wx:if="{{active}}"
+  class="amb-layer amb-theme-{{themeKey}} {{dense ? 'amb-dense' : ''}} {{lightweight ? 'amb-light' : ''}} {{paused ? 'amb-paused' : ''}}"
+>
+  <!-- 海洋蓝：水波椭圆涟漪 + 柔和海面浮光 -->
+  <view wx:if="{{themeKey === 'ocean'}}" class="amb-scene">
+    <view class="ocean-ring ocean-ring-1" />
+    <view class="ocean-ring ocean-ring-2" />
+    <view class="ocean-orb ocean-orb-1" />
+    <view class="ocean-orb ocean-orb-2" />
+    <view class="ocean-orb ocean-orb-3" />
+    <view wx:if="{{!lightweight}}" class="ocean-orb ocean-orb-4" />
+  </view>
+
+  <!-- 午后图册：暖窗斜阳 + 浮动微尘 -->
+  <view wx:elif="{{themeKey === 'books'}}" class="amb-scene">
+    <view class="books-beam" />
+    <view class="books-mote books-mote-1" />
+    <view class="books-mote books-mote-2" />
+    <view class="books-mote books-mote-3" />
+    <view wx:if="{{!lightweight}}" class="books-mote books-mote-4" />
+  </view>
+
+  <!-- 星空：星光微闪 + 十字星芒 + 偶发流星 -->
+  <view wx:elif="{{themeKey === 'stars'}}" class="amb-scene">
+    <view class="star-dot star-d1" />
+    <view class="star-dot star-d2" />
+    <view class="star-dot star-d3" />
+    <view class="star-dot star-d4" />
+    <view class="star-dot star-d5" />
+    <view class="star-cross star-c1" />
+    <view class="star-cross star-c2" />
+    <view wx:if="{{!lightweight}}" class="star-meteor" />
+  </view>
+
+  <!-- 极光湖岸：极光渐变帷幕 + 湖光波影 + 萤火 -->
+  <view wx:elif="{{themeKey === 'aurora'}}" class="amb-scene">
+    <view class="aurora-curtain" />
+    <view class="aurora-lake aurora-lake-1" />
+    <view class="aurora-lake aurora-lake-2" />
+    <view class="aurora-firefly firefly-1" />
+    <view class="aurora-firefly firefly-2" />
+    <view wx:if="{{!lightweight}}" class="aurora-firefly firefly-3" />
+  </view>
+
+  <!-- 暮山流雾：三层柔和山谷云雾缓慢横移 -->
+  <view wx:elif="{{themeKey === 'mist'}}" class="amb-scene">
+    <view class="mist-bank mist-b1" />
+    <view class="mist-bank mist-b2" />
+    <view wx:if="{{!lightweight}}" class="mist-bank mist-b3" />
+  </view>
+
+  <!-- 卡其色：右上角暖阳漫射光晕 + 素笺浮光 -->
+  <view wx:else class="amb-scene">
+    <view class="khaki-sun" />
+    <view class="khaki-mote khaki-m1" />
+    <view class="khaki-mote khaki-m2" />
+    <view wx:if="{{!lightweight}}" class="khaki-mote khaki-m3" />
+  </view>
+
+  <!-- 交互层：双圈点击涟漪与极轻柔滑痕微光 -->
+  <view class="amb-fx-layer">
+    <view wx:for="{{ripples}}" wx:key="id" class="amb-ripple" style="left: {{item.x}}px; top: {{item.y}}px;">
+      <view class="amb-ripple-outer" />
+      <view class="amb-ripple-inner" />
+    </view>
+    <view wx:for="{{trails}}" wx:key="id" class="amb-trail" style="left: {{item.x}}px; top: {{item.y}}px;" />
+  </view>
+</view>

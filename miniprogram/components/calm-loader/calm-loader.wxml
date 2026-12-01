@@ -1,0 +1,127 @@
+<view wx:if="{{compact}}" class="calm-compact">
+  <view class="calm-icon-box calm-icon-box--sm">
+    <view wx:if="{{iconKind === 'schedule'}}" class="ico-schedule ico-sm">
+      <view class="ico-cal-pin ico-cal-pin--l" />
+      <view class="ico-cal-pin ico-cal-pin--r" />
+      <view class="ico-cal-head" />
+      <view class="ico-cal-grid">
+        <view class="ico-cal-cell cell-0" />
+        <view class="ico-cal-cell cell-1" />
+        <view class="ico-cal-cell cell-2" />
+        <view class="ico-cal-cell cell-3" />
+        <view class="ico-cal-cell cell-4" />
+        <view class="ico-cal-cell cell-5" />
+      </view>
+    </view>
+
+    <view wx:elif="{{iconKind === 'plans'}}" class="ico-plans ico-sm">
+      <view class="ico-plan-track" />
+      <view class="ico-plan-node node-0"><view class="ico-plan-dot dot-0" /></view>
+      <view class="ico-plan-node node-1"><view class="ico-plan-dot dot-1" /></view>
+      <view class="ico-plan-node node-2"><view class="ico-plan-dot dot-2" /></view>
+    </view>
+
+    <view wx:elif="{{iconKind === 'stats'}}" class="ico-stats ico-sm">
+      <view class="ico-bar-wrap">
+        <view class="ico-bar bar-0" />
+        <view class="ico-bar bar-1" />
+        <view class="ico-bar bar-2" />
+        <view class="ico-bar bar-3" />
+        <view class="ico-bar bar-4" />
+      </view>
+      <view class="ico-bar-base" />
+    </view>
+
+    <view wx:elif="{{iconKind === 'ai'}}" class="ico-ai ico-sm">
+      <view class="ico-ai-ring" />
+      <view class="ico-ai-dots">
+        <view class="ico-ai-dot dot-0" />
+        <view class="ico-ai-dot dot-1" />
+        <view class="ico-ai-dot dot-2" />
+      </view>
+    </view>
+
+    <view wx:else class="ico-focus ico-sm">
+      <view class="ico-ring-outer" />
+      <view class="ico-ring-inner" />
+      <view class="ico-orbit-spin"><view class="ico-orbit-head" /></view>
+      <view class="ico-core-dot" />
+    </view>
+  </view>
+  <text class="calm-compact-text">{{displaySubtitle}}</text>
+</view>
+
+<view wx:else class="calm-loader-wrap">
+  <view class="calm-loader-card">
+    <view class="calm-topbar">
+      <view class="calm-topbar-runner" />
+    </view>
+
+    <view class="calm-icon-stage">
+      <view class="calm-icon-glow" />
+
+      <view wx:if="{{iconKind === 'schedule'}}" class="ico-schedule">
+        <view class="ico-cal-pin ico-cal-pin--l" />
+        <view class="ico-cal-pin ico-cal-pin--r" />
+        <view class="ico-cal-head" />
+        <view class="ico-cal-grid">
+          <view class="ico-cal-cell cell-0" />
+          <view class="ico-cal-cell cell-1" />
+          <view class="ico-cal-cell cell-2" />
+          <view class="ico-cal-cell cell-3" />
+          <view class="ico-cal-cell cell-4" />
+          <view class="ico-cal-cell cell-5" />
+        </view>
+      </view>
+
+      <view wx:elif="{{iconKind === 'plans'}}" class="ico-plans">
+        <view class="ico-plan-track" />
+        <view class="ico-plan-node node-0"><view class="ico-plan-dot dot-0" /></view>
+        <view class="ico-plan-node node-1"><view class="ico-plan-dot dot-1" /></view>
+        <view class="ico-plan-node node-2"><view class="ico-plan-dot dot-2" /></view>
+      </view>
+
+      <view wx:elif="{{iconKind === 'stats'}}" class="ico-stats">
+        <view class="ico-bar-wrap">
+          <view class="ico-bar bar-0" />
+          <view class="ico-bar bar-1" />
+          <view class="ico-bar bar-2" />
+          <view class="ico-bar bar-3" />
+          <view class="ico-bar bar-4" />
+        </view>
+        <view class="ico-bar-base" />
+      </view>
+
+      <view wx:elif="{{iconKind === 'ai'}}" class="ico-ai">
+        <view class="ico-ai-ring" />
+        <view class="ico-ai-dots">
+          <view class="ico-ai-dot dot-0" />
+          <view class="ico-ai-dot dot-1" />
+          <view class="ico-ai-dot dot-2" />
+        </view>
+      </view>
+
+      <view wx:else class="ico-focus">
+        <view class="ico-ring-outer" />
+        <view class="ico-ring-inner" />
+        <view class="ico-orbit-spin"><view class="ico-orbit-head" /></view>
+        <view class="ico-core-dot" />
+      </view>
+    </view>
+
+    <text class="calm-title">{{displayTitle}}</text>
+    <text class="calm-subtitle">{{displaySubtitle}}</text>
+  </view>
+
+  <view wx:if="{{showSkeleton}}" class="calm-skel-list">
+    <view class="calm-skel-card">
+      <view class="calm-skel-line calm-skel-line--w62" />
+      <view class="calm-skel-line calm-skel-line--w88" />
+      <view class="calm-skel-line calm-skel-line--w45" />
+    </view>
+    <view class="calm-skel-card calm-skel-card--delay">
+      <view class="calm-skel-line calm-skel-line--w52" />
+      <view class="calm-skel-line calm-skel-line--w76" />
+    </view>
+  </view>
+</view>
