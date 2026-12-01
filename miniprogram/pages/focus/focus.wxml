@@ -80,15 +80,20 @@
         </view>
       </view>
 
-      <view class="course-banner" hover-class="tap-bounce" bindtap="goSchedule">
+      <view class="course-banner {{courseStatus.imminent ? 'course-banner--imminent' : ''}}" hover-class="tap-bounce" bindtap="goSchedule">
         <view class="course-banner-main">
           <view class="course-banner-title-row">
-            <view wx:if="{{courseStatus.status === 'ongoing' || courseStatus.status === 'upcoming'}}" class="status-live-dot" />
+            <view wx:if="{{courseStatus.status === 'ongoing' || courseStatus.status === 'upcoming'}}" class="status-live-dot {{courseStatus.imminent ? 'status-live-dot--warn' : ''}}" />
             <text class="course-banner-title">{{courseStatus.title}}</text>
           </view>
           <text class="course-banner-sub">{{courseStatus.detail}}</text>
         </view>
-        <text class="course-banner-link">课表 ›</text>
+        <view class="course-banner-actions">
+          <view wx:if="{{courseStatus.nextCourse}}" class="course-remind-btn" hover-class="tap-bounce" catchtap="onRemindNextCourse">
+            设提醒
+          </view>
+          <text class="course-banner-link">课表 ›</text>
+        </view>
       </view>
 
       <view class="quick-stats">

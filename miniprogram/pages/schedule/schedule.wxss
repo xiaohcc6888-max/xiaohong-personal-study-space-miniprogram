@@ -43,11 +43,26 @@ button.add-btn:not([size='mini']) {
 }
 
 .status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
   padding: 18rpx 22rpx;
   border-radius: 20rpx;
   background: var(--mp-accent-soft);
   border: 2rpx solid var(--mp-accent-border);
   margin-bottom: 22rpx;
+  transition: background 0.28s ease, border-color 0.28s ease;
+}
+
+.status-strip--imminent {
+  background: var(--mp-warn-bg);
+  border-color: var(--mp-warn);
+}
+
+.status-strip-main {
+  flex: 1;
+  min-width: 0;
 }
 
 .status-title {
@@ -62,6 +77,18 @@ button.add-btn:not([size='mini']) {
   margin-top: 4rpx;
   font-size: 23rpx;
   color: var(--mp-muted);
+}
+
+.status-remind-btn {
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background: var(--mp-card-bg);
+  border: 2rpx solid var(--mp-accent-border);
+  color: var(--mp-accent);
+  font-size: 22rpx;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .day-bar {
@@ -198,6 +225,21 @@ button.add-btn:not([size='mini']) {
   background: var(--mp-accent-soft);
   color: var(--mp-accent);
   font-size: 22rpx;
+}
+
+.course-actions {
+  display: flex;
+  align-items: center;
+  gap: 2rpx;
+  flex-shrink: 0;
+}
+
+.course-remind {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--mp-accent);
+  padding: 10rpx 12rpx;
+  flex-shrink: 0;
 }
 
 .course-del {

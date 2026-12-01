@@ -25,9 +25,19 @@
         </view>
       </view>
 
-      <view class="status-strip">
-        <text class="status-title">{{todayStatus.title}}</text>
-        <text class="status-detail">{{todayStatus.detail}}</text>
+      <view class="status-strip {{todayStatus.imminent ? 'status-strip--imminent' : ''}}">
+        <view class="status-strip-main">
+          <text class="status-title">{{todayStatus.title}}</text>
+          <text class="status-detail">{{todayStatus.detail}}</text>
+        </view>
+        <view
+          wx:if="{{todayStatus.nextCourse || activeDayCourses.length}}"
+          class="status-remind-btn"
+          hover-class="tap-bounce"
+          bindtap="onRemindNextOrDay"
+        >
+          日历提醒
+        </view>
       </view>
 
       <!-- 日视图 / 周视图 平滑滑块切换 -->
@@ -106,8 +116,13 @@
               <text wx:if="{{item.teacher}}" class="meta-chip">{{item.teacher}}</text>
             </view>
           </view>
-          <view class="course-del" data-id="{{item.id}}" data-name="{{item.courseName}}" bindtap="onDeleteCourse">
-            删除
+          <view class="course-actions">
+            <view class="course-remind" data-id="{{item.id}}" catchtap="onRemindCourse">
+              提醒
+            </view>
+            <view class="course-del" data-id="{{item.id}}" data-name="{{item.courseName}}" catchtap="onDeleteCourse">
+              删除
+            </view>
           </view>
         </view>
       </view>
@@ -139,7 +154,8 @@
                 <text class="week-name">{{c.courseName}}</text>
                 <text class="week-sub">{{c.period}}{{c.classroom ? ' · ' + c.classroom : ''}}{{c.teacher ? ' · ' + c.teacher : ''}}</text>
               </view>
-              <text class="course-del" data-id="{{c.id}}" data-name="{{c.courseName}}" bindtap="onDeleteCourse">删</text>
+              <text class="course-remind" data-id="{{c.id}}" catchtap="onRemindCourse">提醒</text>
+              <text class="course-del" data-id="{{c.id}}" data-name="{{c.courseName}}" catchtap="onDeleteCourse">删</text>
             </view>
           </view>
         </block>

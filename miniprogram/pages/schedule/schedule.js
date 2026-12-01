@@ -3,6 +3,7 @@ const api = require("../../utils/api");
 const campusDay = require("../../utils/campus-day");
 const themeUtil = require("../../utils/theme");
 const ambient = require("../../utils/ambient");
+const reminder = require("../../utils/reminder");
 
 const SUBJECT_COLORS = ["#e11d48", "#0284c7", "#059669", "#d97706", "#7c3aed", "#0891b2", "#ea580c"];
 
@@ -175,6 +176,66 @@ Page({
 
   retryLoad() {
     this.loadSchedule();
+  },
+
+  onRemindCourse(e) {
+    if (this._remindingLock) return;
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    const course = (this.data.courses || []).find((c) => c.id === id);
+    if (!course) return;
+    this._remindingLock = true;
+    reminder
+      .addCourseCalendarReminder(course)
+      .then((res) => {
+        this._remindingLock = false;
+        if (res.ok) {
+          wx.showToast({ title: res.message, icon: "success" });
+        } else if (res.reason !== "cancel") {
+          wx.showToast({ title: res.message, icon: "none", duration: 2600 });
+        }
+      })
+      .catch(() => {
+        this._remindingLock = false;
+        wx.showToast({ title: "写入日历失败，请在真机重试", icon: "none" });
+      });
+  },
+
+  async onRemindNextOrDay() {
+    if (this._remindingLock) return;
+    const nextCourse = this.data.todayStatus && this.data.todayStatus.nextCourse;
+    const list = nextCourse ? [nextCourse] : this.data.activeDayCourses || [];
+    if (!list.length) {
+      wx.showToast({ title: "当前暂无可设提醒的课程", icon: "none" });
+      return;
+    }
+    this._remindingLock = true;
+    let added = 0;
+    let lastFail = null;
+    try {
+      for (let i = 0; i < list.length; i += 1) {
+        const res = await reminder.addCourseCalendarReminder(list[i]);
+        if (res.ok) {
+          added += 1;
+        } else {
+          lastFail = res;
+          if (res.reason === "unsupported" || res.reason === "denied" || res.reason === "cancel") {
+            break;
+          }
+        }
+      }
+    } finally {
+      this._remindingLock = false;
+    }
+    if (added > 0 && !lastFail) {
+      wx.showToast({
+        title: added === 1 ? `已为「${list[0].courseName}」设置每周提醒` : `已添加 ${added} 门课至手机日历`,
+        icon: "success",
+      });
+    } else if (added > 0) {
+      wx.showToast({ title: `已添加 ${added} 门课程日历提醒`, icon: "none" });
+    } else if (lastFail && lastFail.reason !== "cancel") {
+      wx.showToast({ title: lastFail.message, icon: "none", duration: 2600 });
+    }
   },
 
   selectDay(e) {

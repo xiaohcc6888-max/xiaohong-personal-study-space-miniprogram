@@ -6,6 +6,7 @@ const themeUtil = require("../../utils/theme");
 const ambient = require("../../utils/ambient");
 const { STORAGE_KEYS, readStorage } = require("../../utils/config");
 const validate = require("../../utils/validate");
+const reminder = require("../../utils/reminder");
 
 const FOCUS_QUOTES = [
   "把这一段时间留给眼前的事，专注会慢慢长出形状。",
@@ -363,6 +364,30 @@ Page({
 
   goSchedule() {
     wx.switchTab({ url: "/pages/schedule/schedule" });
+  },
+
+  onRemindNextCourse() {
+    if (this._remindingNextLock) return;
+    const course = this.data.courseStatus && this.data.courseStatus.nextCourse;
+    if (!course) {
+      wx.showToast({ title: "当前没有待提醒的下一节课", icon: "none" });
+      return;
+    }
+    this._remindingNextLock = true;
+    reminder
+      .addCourseCalendarReminder(course)
+      .then((res) => {
+        this._remindingNextLock = false;
+        if (res.ok) {
+          wx.showToast({ title: `已设「${course.courseName}」每周日历提醒`, icon: "success" });
+        } else if (res.reason !== "cancel") {
+          wx.showToast({ title: res.message, icon: "none", duration: 2600 });
+        }
+      })
+      .catch(() => {
+        this._remindingNextLock = false;
+        wx.showToast({ title: "写入日历失败，请在真机重试", icon: "none" });
+      });
   },
 
   loadDashboardData() {

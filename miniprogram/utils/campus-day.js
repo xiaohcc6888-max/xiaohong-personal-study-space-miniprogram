@@ -94,6 +94,8 @@ function getTodayCourseStatus(courses, nowMs) {
   if (!todayCourses.length) {
     return {
       status: "free",
+      imminent: false,
+      minutesToNext: null,
       title: parts.weekday >= 6 ? "周末自主安排" : "今日暂无排课",
       detail: "可以自由安排番茄专注与学习计划",
       todayCount: 0,
@@ -108,6 +110,8 @@ function getTodayCourseStatus(courses, nowMs) {
     if (start >= 0 && end >= 0 && parts.totalMinutes >= start && parts.totalMinutes < end) {
       return {
         status: "ongoing",
+        imminent: false,
+        minutesToNext: null,
         title: `正在上课 · ${c.courseName}`,
         detail: `${c.startTime}-${c.endTime}${c.classroom ? ` · ${c.classroom}` : ""}`,
         todayCount: todayCourses.length,
@@ -117,10 +121,13 @@ function getTodayCourseStatus(courses, nowMs) {
     }
     if (start >= 0 && parts.totalMinutes < start) {
       const diff = start - parts.totalMinutes;
+      const imminent = diff <= 20;
       const hint = diff >= 60 ? `${Math.floor(diff / 60)}小时${diff % 60}分钟后` : `${diff}分钟后`;
       return {
         status: "upcoming",
-        title: `下一节 · ${c.courseName}`,
+        imminent,
+        minutesToNext: diff,
+        title: imminent ? `即将上课 · ${c.courseName}` : `下一节 · ${c.courseName}`,
         detail: `${hint}（${c.startTime}-${c.endTime}${c.classroom ? ` · ${c.classroom}` : ""}）`,
         todayCount: todayCourses.length,
         currentCourse: null,
@@ -130,6 +137,8 @@ function getTodayCourseStatus(courses, nowMs) {
   }
   return {
     status: "finished",
+    imminent: false,
+    minutesToNext: null,
     title: "今日课程已全部结束",
     detail: `共 ${todayCourses.length} 节课，适合复盘或专注收尾`,
     todayCount: todayCourses.length,

@@ -112,6 +112,37 @@
   flex-shrink: 0;
 }
 
+.course-banner--imminent {
+  background: var(--mp-warn-bg);
+  border-color: var(--mp-warn);
+}
+
+.status-live-dot--warn {
+  background: var(--mp-warn);
+}
+
+.status-live-dot--warn::after {
+  border-color: var(--mp-warn);
+}
+
+.course-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-shrink: 0;
+}
+
+.course-remind-btn {
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--mp-card-bg);
+  border: 2rpx solid var(--mp-accent-border);
+  color: var(--mp-accent);
+  font-size: 21rpx;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .quick-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

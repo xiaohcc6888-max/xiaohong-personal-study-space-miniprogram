@@ -947,3 +947,101 @@ test("campus-building-3d perspective framing, deterministic volume/floor occlusi
   const buildingWxss = fs.readFileSync(path.join(mpRoot, "components/campus-building-3d/campus-building-3d.wxss"), "utf8");
   assert.match(buildingWxss, /\.b3d-stage\s*\{[^}]*height:\s*416rpx/, ".b3d-stage height should be 416rpx for architectural framing");
 });
+
+test("course phone calendar reminders, imminent 20-min highlight, and error fallbacks", async () => {
+  const reminder = require(path.join(MP_ROOT, "utils/reminder.js"));
+  const readMp = (rel) => fs.readFileSync(path.join(MP_ROOT, rel), "utf8");
+
+  const sampleCourse = {
+    id: "c1",
+    weekday: 5, // Friday
+    courseName: "计算机网络",
+    period: "第3-4节",
+    startTime: "09:45",
+    endTime: "11:15",
+    classroom: "勤园12-201",
+    teacher: "张老师",
+  };
+
+  // 1. campus-day imminent flag (<= 20 min vs > 20 min)
+  const imminentStatus = campusDay.getTodayCourseStatus([sampleCourse], Date.parse("2026-11-13T09:30:00+08:00"));
+  assert.equal(imminentStatus.status, "upcoming");
+  assert.equal(imminentStatus.imminent, true);
+  assert.equal(imminentStatus.minutesToNext, 15);
+  assert.match(imminentStatus.title, /^即将上课 · 计算机网络$/);
+
+  const farStatus = campusDay.getTodayCourseStatus([sampleCourse], Date.parse("2026-11-13T08:00:00+08:00"));
+  assert.equal(farStatus.imminent, false);
+  assert.equal(farStatus.minutesToNext, 105);
+  assert.match(farStatus.title, /^下一节 · 计算机网络$/);
+
+  // 2. computeNextCourseWindow (same day future vs already started postpones +7 days)
+  const beforeClass = reminder.computeNextCourseWindow(sampleCourse, Date.parse("2026-11-13T08:00:00+08:00"));
+  assert.equal(beforeClass.dayOffset, 0);
+  assert.equal(beforeClass.startTime, Math.floor(Date.parse("2026-11-13T09:45:00+08:00") / 1000));
+  assert.equal(beforeClass.endTime, Math.floor(Date.parse("2026-11-13T11:15:00+08:00") / 1000));
+  assert.equal(beforeClass.repeatEndTime - beforeClass.startTime, 16 * 7 * 86400);
+
+  const afterStart = reminder.computeNextCourseWindow(sampleCourse, Date.parse("2026-11-13T09:50:00+08:00"));
+  assert.equal(afterStart.dayOffset, 7);
+  assert.equal(afterStart.startTime, Math.floor(Date.parse("2026-11-20T09:45:00+08:00") / 1000));
+
+  // 3. buildCourseCalendarPayload includes classroom, 900s alarmOffset, weekly repeat
+  const payload = reminder.buildCourseCalendarPayload(sampleCourse, Date.parse("2026-11-13T08:00:00+08:00"));
+  assert.ok(payload.title.includes("计算机网络") && payload.title.includes("勤园12-201"));
+  assert.equal(payload.location, "勤园12-201");
+  assert.equal(payload.alarm, true);
+  assert.equal(payload.alarmOffset, 900);
+  assert.equal(payload.repeatInterval, "week");
+
+  // 4. addCourseCalendarReminder: repeat success, single fallback, denied auth, unsupported devtools
+  let seenRepeat = null;
+  const repeatRes = await reminder.addCourseCalendarReminder(sampleCourse, {
+    nowMs: Date.parse("2026-11-13T08:00:00+08:00"),
+    wx: {
+      addPhoneRepeatCalendar(opts) {
+        seenRepeat = opts;
+        opts.success();
+      },
+    },
+  });
+  assert.equal(repeatRes.ok, true);
+  assert.equal(repeatRes.mode, "repeat");
+  assert.equal(seenRepeat.alarmOffset, 900);
+
+  let seenSingle = null;
+  const singleRes = await reminder.addCourseCalendarReminder(sampleCourse, {
+    nowMs: Date.parse("2026-11-13T08:00:00+08:00"),
+    wx: {
+      addPhoneCalendar(opts) {
+        seenSingle = opts;
+        opts.success();
+      },
+    },
+  });
+  assert.equal(singleRes.ok, true);
+  assert.equal(singleRes.mode, "single");
+  assert.equal("repeatInterval" in seenSingle, false);
+
+  const deniedRes = await reminder.addCourseCalendarReminder(sampleCourse, {
+    wx: {
+      addPhoneRepeatCalendar(opts) {
+        opts.fail({ errMsg: "addPhoneRepeatCalendar:fail auth deny" });
+      },
+    },
+  });
+  assert.equal(deniedRes.ok, false);
+  assert.equal(deniedRes.reason, "denied");
+
+  const unsupportedRes = await reminder.addCourseCalendarReminder(sampleCourse, { wx: {} });
+  assert.equal(unsupportedRes.ok, false);
+  assert.equal(unsupportedRes.reason, "unsupported");
+
+  // 5. WXML bindings in schedule & focus pages
+  const scheduleWxml = readMp("pages/schedule/schedule.wxml");
+  assert.ok(scheduleWxml.includes("onRemindNextOrDay") && scheduleWxml.includes("onRemindCourse"), "schedule.wxml must wire calendar reminder buttons");
+  assert.ok(scheduleWxml.includes("status-strip--imminent"), "schedule.wxml must support imminent status highlight");
+
+  const focusWxml = readMp("pages/focus/focus.wxml");
+  assert.ok(focusWxml.includes("onRemindNextCourse") && focusWxml.includes("course-banner--imminent"), "focus.wxml must wire imminent banner and next-course reminder");
+});
