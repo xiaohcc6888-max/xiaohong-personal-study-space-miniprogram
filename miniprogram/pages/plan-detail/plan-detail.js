@@ -108,7 +108,7 @@ Page({
     this.setData({ loading: true, errorMsg: "" });
     return Promise.all([api.get(`/api/plans/${id}`), api.get(`/api/plans/${id}/tasks`)])
       .then(([plan, taskRes]) => {
-        const tasks = (taskRes && taskRes.tasks) || [];
+        const tasks = statsUtil.sortPlanTasks((taskRes && taskRes.tasks) || []);
         this.setData({
           plan,
           statusLabel: STATUS_MAP[plan.status] || "进行中",

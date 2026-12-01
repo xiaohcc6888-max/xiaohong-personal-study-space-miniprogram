@@ -470,6 +470,21 @@ def task_section_lines(document):
     return has_section,lines
 
 
+WEEKDAY_CN_MAP={"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"日":7,"天":7}
+
+
+def parse_task_schedule_order(title):
+    text=str(title or "")
+    week_match=re.search(r"第\s*(\d{1,2})\s*周",text) or re.search(r"\bweek\s*(\d{1,2})\b",text,re.I)
+    day_cn_match=re.search(r"(?:周|星期)\s*([一二三四五六日天])",text)
+    day_num_match=re.search(r"第\s*(\d{1,2})\s*天",text) or re.search(r"\bday\s*(\d{1,2})\b",text,re.I)
+    week_num=max(1,int(week_match.group(1))) if week_match else 1
+    if day_cn_match:day_num=WEEKDAY_CN_MAP.get(day_cn_match.group(1),1)
+    elif day_num_match:day_num=max(1,int(day_num_match.group(1)))
+    else:day_num=1
+    return week_num,day_num
+
+
 def sync_tasks(session,plan):
     uid=plan["userId"];t=tables["PlanTask"]
     existing=[dict(r) for r in session.execute(select(t).where(t.c.planId==plan["id"],t.c.userId==uid).order_by(t.c.createdAt,t.c.id)).mappings()]
@@ -485,12 +500,15 @@ def sync_tasks(session,plan):
     keep=set();created=updated=deleted=0
     for key,item in wanted.items():
         group=groups.get(key)
+        week_num,day_num=parse_task_schedule_order(item["title"])
         if not group:
-            create(session,"PlanTask",{"userId":uid,"planId":plan["id"],"title":item["title"],"status":"done" if item["done"] else "pending","completedAt":now() if item["done"] else None});created+=1
+            create(session,"PlanTask",{"userId":uid,"planId":plan["id"],"title":item["title"],"weekNumber":week_num,"dayNumber":day_num,"status":"done" if item["done"] else "pending","completedAt":now() if item["done"] else None});created+=1
             continue
         old=group[0];keep.add(old["id"]);patch={};status="done" if item["done"] else "pending"
         if old["status"]!=status:patch.update(status=status,completedAt=now() if item["done"] else None)
         if old["title"]!=item["title"]:patch["title"]=item["title"]
+        if old.get("weekNumber")!=week_num:patch["weekNumber"]=week_num
+        if old.get("dayNumber")!=day_num:patch["dayNumber"]=day_num
         if patch:change(session,"PlanTask",old["id"],patch);updated+=1
     if has_section:
         remove=[row["id"] for row in existing if row["id"] not in keep]
@@ -619,7 +637,7 @@ def remove_plan(key:str,auth=Depends(current),session=Depends(db)):
 @app.get("/api/plans/{key}/tasks")
 def tasks(key:str,auth=Depends(current),session=Depends(db)):
     uid=auth["user"]["id"];plan=owned(session,"Plan",key,uid);t=tables["PlanTask"]
-    result=[dict(r) for r in session.execute(select(t).where(t.c.planId==key,t.c.userId==uid).order_by(t.c.weekNumber,t.c.dayNumber,t.c.id)).mappings()]
+    result=[dict(r) for r in session.execute(select(t).where(t.c.planId==key,t.c.userId==uid).order_by(t.c.weekNumber,t.c.dayNumber,t.c.createdAt,t.c.id)).mappings()]
     return wire({"tasks":result,"stale":bool(plan.get("tasksSourceHash") and plan["tasksSourceHash"]!=plan_hash(plan))})
 
 

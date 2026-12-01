@@ -166,6 +166,45 @@ function appendTaskToPlanDocument(documentText, taskTitle, planName) {
   return lines.join("\n") + "\n";
 }
 
+const WEEKDAY_CN_MAP = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 日: 7, 天: 7 };
+
+function extractTaskScheduleOrder(task) {
+  const title = String((task && task.title) || "");
+  const weekMatch = /第\s*(\d{1,2})\s*周/.exec(title) || /\bweek\s*(\d{1,2})\b/i.exec(title);
+  const dayCnMatch = /(?:周|星期)\s*([一二三四五六日天])/.exec(title);
+  const dayNumMatch = /第\s*(\d{1,2})\s*天/.exec(title) || /\bday\s*(\d{1,2})\b/i.exec(title);
+
+  let week = weekMatch ? Number(weekMatch[1]) : Number(task && task.weekNumber);
+  if (!Number.isFinite(week) || week < 1) week = 9999;
+
+  let day = 9999;
+  if (dayCnMatch && WEEKDAY_CN_MAP[dayCnMatch[1]]) {
+    day = WEEKDAY_CN_MAP[dayCnMatch[1]];
+  } else if (dayNumMatch) {
+    day = Number(dayNumMatch[1]);
+  } else if (Number.isFinite(Number(task && task.dayNumber)) && Number(task.dayNumber) >= 1) {
+    day = Number(task.dayNumber);
+  }
+  return { week, day };
+}
+
+/** 按任务标题中的周次与星期（回退 weekNumber/dayNumber）稳定升序排列学习计划任务。 */
+function sortPlanTasks(tasks) {
+  if (!Array.isArray(tasks)) return [];
+  return tasks
+    .map((task, index) => ({
+      task,
+      index,
+      order: extractTaskScheduleOrder(task),
+    }))
+    .sort((a, b) => {
+      if (a.order.week !== b.order.week) return a.order.week - b.order.week;
+      if (a.order.day !== b.order.day) return a.order.day - b.order.day;
+      return a.index - b.index;
+    })
+    .map((item) => item.task);
+}
+
 module.exports = {
   parseIsoMs,
   toBeijingDateKey,
@@ -173,4 +212,5 @@ module.exports = {
   buildRecent7Days,
   summarizeStatistics,
   appendTaskToPlanDocument,
+  sortPlanTasks,
 };
