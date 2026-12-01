@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/%E5%BE%AE%E4%BF%A1%E5%B0%8F%E7%A8%8B%E5%BA%8F-%E5%8E%9F%E7%94%9F%E5%BC%80%E5%8F%91%20(8%20Pages)-07C160?style=flat-square&logo=wechat&logoColor=white" alt="原生微信小程序" />
   <img src="https://img.shields.io/badge/Backend-FastAPI%20%2B%20PostgreSQL%20%2B%20Redis-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI + PostgreSQL + Redis" />
   <img src="https://img.shields.io/badge/Deploy-Docker%20Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose" />
-  <img src="https://img.shields.io/badge/%E8%87%AA%E5%8A%A8%E5%8C%96%E6%B5%8B%E8%AF%95-19%2F19%20%E9%80%9A%E8%BF%87-2EA043?style=flat-square&logo=node.js&logoColor=white" alt="自动化测试 19/19 通过" />
+  <img src="https://img.shields.io/badge/%E8%87%AA%E5%8A%A8%E5%8C%96%E6%B5%8B%E8%AF%95-%E5%89%8D%E7%AB%AF%2019%20%2B%20%E5%90%8E%E7%AB%AF%2026%20%E9%80%9A%E8%BF%87-2EA043?style=flat-square&logo=node.js&logoColor=white" alt="自动化测试 前端 19 + 后端 26 通过" />
   <img src="https://img.shields.io/badge/%E5%AE%89%E5%85%A8%E9%9A%94%E7%A6%BB-API%20Key%20%E4%BB%85%E5%90%8E%E7%AB%AF%E6%89%98%E7%AE%A1-1F6FEB?style=flat-square" alt="API Key 仅后端托管" />
 </p>
 
@@ -20,16 +20,20 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/01-cover-day.jpg" width="195" alt="校园封面 · 晴昼 3D" /></td>
-    <td align="center"><img src="docs/screenshots/02-cover-night.jpg" width="195" alt="校园封面 · 华灯静夜" /></td>
-    <td align="center"><img src="docs/screenshots/03-login.jpg" width="195" alt="账号登录与注册" /></td>
-    <td align="center"><img src="docs/screenshots/04-focus-home.jpg" width="195" alt="今日专注与上课提示" /></td>
+    <td align="center"><img src="docs/screenshots/01-cover-day.jpg" width="300" alt="校园封面 · 晴昼 3D" /></td>
+    <td align="center"><img src="docs/screenshots/02-cover-night.jpg" width="300" alt="校园封面 · 华灯静夜" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>① 仓前行政楼 3D 封面（晴昼）</sub></td>
-    <td align="center"><sub>② 3D 校园夜景（华灯与星空）</sub></td>
+    <td align="center"><sub>① 仓前行政楼 3D 封面（晴昼朗朗）</sub></td>
+    <td align="center"><sub>② 3D 校园夜景（华灯静夜与星空灯带）</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/03-login.jpg" width="300" alt="账号登录与注册" /></td>
+    <td align="center"><img src="docs/screenshots/04-focus-home.jpg" width="300" alt="今日专注与上课提示" /></td>
+  </tr>
+  <tr>
     <td align="center"><sub>③ 账号鉴权与登录注册</sub></td>
-    <td align="center"><sub>④ 今日专注与实时课程横幅</sub></td>
+    <td align="center"><sub>④ 今日专注工作台与实时课程横幅</sub></td>
   </tr>
 </table>
 
@@ -37,16 +41,20 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/05-focus-immersive.jpg" width="195" alt="沉浸番茄专注" /></td>
-    <td align="center"><img src="docs/screenshots/06-schedule-day.jpg" width="195" alt="按天课表视图" /></td>
-    <td align="center"><img src="docs/screenshots/07-schedule-ocr.jpg" width="195" alt="课表 OCR 识图导入" /></td>
-    <td align="center"><img src="docs/screenshots/08-calendar-reminder.jpg" width="195" alt="iOS 系统日历每周提醒" /></td>
+    <td align="center"><img src="docs/screenshots/05-focus-immersive.jpg" width="300" alt="沉浸番茄专注" /></td>
+    <td align="center"><img src="docs/screenshots/06-schedule-day.jpg" width="300" alt="按天课表视图" /></td>
   </tr>
   <tr>
     <td align="center"><sub>⑤ 沉浸模式番茄钟计时</sub></td>
     <td align="center"><sub>⑥ 按天课表与一键设提醒</sub></td>
-    <td align="center"><sub>⑦ 教务课表识图 / PDF 导入</sub></td>
-    <td align="center"><sub>⑧ 手机系统日历每周循环提醒</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/07-schedule-ocr.jpg" width="300" alt="课表 OCR 识图导入" /></td>
+    <td align="center"><img src="docs/screenshots/08-calendar-reminder.jpg" width="300" alt="iOS 系统日历每周提醒" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>⑦ 教务课表识图 / PDF 导入（OCR）</sub></td>
+    <td align="center"><sub>⑧ 手机系统日历 16 周每周循环提醒</sub></td>
   </tr>
 </table>
 
@@ -54,16 +62,20 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/09-plan-ai.jpg" width="195" alt="AI 智能生成学习计划" /></td>
-    <td align="center"><img src="docs/screenshots/10-plan-detail.jpg" width="195" alt="学习计划详情与任务清单" /></td>
-    <td align="center"><img src="docs/screenshots/11-ai-chat.jpg" width="195" alt="AI 学习助手上下文回复" /></td>
-    <td align="center"><img src="docs/screenshots/12-stats.jpg" width="195" alt="学习统计 KPI 与趋势" /></td>
+    <td align="center"><img src="docs/screenshots/09-plan-ai.jpg" width="300" alt="AI 智能生成学习计划" /></td>
+    <td align="center"><img src="docs/screenshots/10-plan-detail.jpg" width="300" alt="学习计划详情与任务清单" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>⑨ AI 结合课表生成周计划</sub></td>
-    <td align="center"><sub>⑩ 任务清单勾选与进度联动</sub></td>
-    <td align="center"><sub>⑪ 感知课表与计划的 AI 助教</sub></td>
-    <td align="center"><sub>⑫ 四格 KPI 与近 7 天专注趋势</sub></td>
+    <td align="center"><sub>⑨ AI 结合课表自动生成周期计划</sub></td>
+    <td align="center"><sub>⑩ 任务清单按周/星期排序与进度联动</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/11-ai-chat.jpg" width="300" alt="AI 学习助手上下文回复" /></td>
+    <td align="center"><img src="docs/screenshots/12-stats.jpg" width="300" alt="学习统计 KPI 与趋势" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>⑪ 感知今日课表与计划的 AI 学习助教</sub></td>
+    <td align="center"><sub>⑫ 四格核心 KPI 与近 7 天专注趋势</sub></td>
   </tr>
 </table>
 
@@ -100,7 +112,7 @@ flowchart LR
 | **F5** | 智能课表 | 按天 / 按周双视图切换、课前 20 分钟高亮倒计时、杭师大作息节次预设、新增/删除课程，以及手机系统日历 16 周每周循环提醒（课前 15 分钟闹钟） | `pages/schedule/`、`utils/campus-day.js`、`utils/reminder.js`、`/api/schedule*` |
 | **F6** | 课表识图 | 支持从相册/拍照或微信聊天选取课表截图与 PDF 上传至后端 OCR 识别，支持双教师去重与行内编辑校对后批量导入 | `pages/schedule/`、`utils/api.js`、`POST /api/schedule/import` |
 | **F7** | 学习计划 | 学习计划列表展示与进度条追踪、手动创建计划（自动生成结构化 Markdown）、AI 结合课表生成周期计划 | `pages/plans/`、`/api/plans`、`POST /api/plans/ai` |
-| **F8** | 计划详情 | 任务清单勾选（双向同步计划文档任务状态）、新增任务、切换进行/暂停/完成状态及 `baseUpdatedAt` 409 冲突自动刷新 | `pages/plan-detail/`、`utils/markdown.js`、`/api/plans/{id}*` |
+| **F8** | 计划详情 | 任务清单自动解析周次/星期并按时间顺序展示、勾选双向同步计划文档、新增任务、切换进行/暂停/完成状态及 `baseUpdatedAt` 409 冲突自动刷新 | `pages/plan-detail/`、`utils/stats.js`、`utils/markdown.js`、`/api/plans/{id}*` |
 | **F9** | AI 助手 | 结合今日课程与待办上下文提问、快捷推荐提问、纯 CSS 纸飞机发送态、历史会话管理与断网自动回填重发 | `pages/ai/`、`/api/ai`、`/api/conversations*` |
 | **F10** | 数据统计与设置 | 近 7 天专注柱状图、四格核心 KPI 汇总、个人资料编辑、修改密码弹窗、6 套主题切换与全页错误一键重试 | `pages/stats/`、`utils/stats.js`、`utils/theme.js`、`/api/views/statistics` |
 
@@ -110,8 +122,8 @@ flowchart LR
 
 - **四类交互与网络边界防护**：通过 [validate.js](miniprogram/utils/validate.js) 统一空值/控制字符/长度/数值区间校验；全数据页支持内联错误重试与 15s 超时保护；7 个表单/操作页统一加装同步防重提交锁；计划编辑基于 `baseUpdatedAt` 拦截 409 并发冲突并自动刷新。
 - **360° 五槽位 3D 射线–AABB 遮挡**：[campus-building-3d.js](miniprogram/components/campus-building-3d/campus-building-3d.js) 按建筑 4 大体量 + 逐层自底向上绘制，并以射线与体量 XZ 包围盒相交计算树木、路灯、花坛的穿插渲染顺序，配合树底接地阴影，消除各视角旋转透视穿模。
-- **轻量化原生主包（< 1.8 MB）**：坚持零 `<web-view>`、零 `<svg>`、纯 CSS 呼吸微动效与 `prefers-reduced-motion` 支持，真机展示图统一独立存放在主包外的 `docs/screenshots/`，不影响小程序包体积。
-- **凭据与隐私严格隔离**：所有 `AI_API_KEY` 与数据库口令仅保留在后端 `.env`；前端账号切换及 401 失效时自动清空用户维度本地缓存，防止多账号串台。
+- **真机细节持续打磨**：基于真机实测持续优化任务按「第几周 / 周几」时间顺序同步与排序、消除多行 WXML 换行导致的状态徽章撑高、以及整周课表按词块整行折行，避免教师姓名从中间断开。
+- **轻量化原生主包（< 1.8 MB）与凭据隔离**：坚持零 `<web-view>`、零 `<svg>`、纯 CSS 微动效与 `prefers-reduced-motion` 支持，真机展示图统一独立存放在主包外的 `docs/screenshots/`；所有 `AI_API_KEY` 与数据库口令仅保留在后端 `.env`，前端账号切换及 401 失效时自动清空用户维度本地缓存。
 
 ---
 
@@ -126,7 +138,7 @@ xiaohong-personal-study-space-miniprogram/
 │   ├── schedule_parser.py       # 教务课表文本/表格解析器
 │   ├── uploads.py               # 文件上传校验与临时处理
 │   ├── scripts/ocr_schedule.py  # OCR 识图辅助脚本
-│   ├── test_migration.py        # 后端接口与数据迁移测试
+│   ├── test_migration.py        # 后端 26 项接口、并发、OCR 与数据迁移测试
 │   └── Dockerfile
 ├── miniprogram/                 # 原生微信小程序源码（WXML / WXSS / JS）
 │   ├── app.js / app.json / app.wxss
@@ -173,13 +185,23 @@ curl http://127.0.0.1:8000/api/health
 
 ## 自动化测试
 
-运行小程序纯逻辑、静态规范、3D 遮挡与四类边界自动化测试（**共 19 项**，无需联网与微信开发者工具 GUI）：
+### 1. 小程序端回归与边界测试（19 项）
+
+覆盖结构校验、PATCH 兼容代理、账号隔离、番茄钟状态机、课表解析、手机系统日历提醒、3D 遮挡、真机界面回归与四类边界防护（无需联网与微信开发者工具 GUI）：
 
 ```bash
 node --test tests/miniprogram.test.js
 ```
 
-运行后端隔离迁移与接口测试（需在已启动的后端容器或配置好的 Python 环境中执行）：
+### 2. 后端隔离契约与迁移测试（26 项）
+
+本地可直接执行（自动创建临时 SQLite 数据库，绝不触碰生产库；仅 1 项 Redis 容器专项校验自动跳过）：
+
+```bash
+python backend/test_migration.py
+```
+
+或在已启动的 Docker Compose 环境中执行全量校验（含真实 Redis 缓存隔离与共享限流测试）：
 
 ```bash
 docker compose exec -T backend python test_migration.py
