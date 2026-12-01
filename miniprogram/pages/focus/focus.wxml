@@ -1,0 +1,239 @@
+<view class="theme-root {{themeClass}}" bindtap="onBgTap" bindtouchmove="onBgTouchMove">
+  <view class="theme-bg-layer">
+    <image class="theme-bg-img" mode="aspectFill" src="{{themeImage}}" />
+    <view class="theme-bg-scrim" />
+  </view>
+  <ambient-canvas
+    id="ambientCanvas"
+    class="{{immersive ? 'ambient-immersive' : ''}}"
+    theme-key="{{themeKey}}"
+    active="{{pageActive && !showThemePicker}}"
+    dense="{{immersive}}"
+  />
+
+  <view wx:if="{{!authReady}}" class="page-shell">
+    <calm-loader variant="focus" subtitle="正在检查登录状态…" show-skeleton="{{false}}" />
+  </view>
+
+  <view wx:elif="{{immersive}}" class="immersive-overlay">
+    <image class="imm-bg-img" mode="aspectFill" src="{{themeImage}}" />
+    <view class="imm-bg-veil" />
+
+    <!-- 右上角极克制纯圆景主题切换微球（零文字干扰居中对称构图） -->
+    <view class="imm-corner-theme" hover-class="tap-bounce" catchtap="openThemePicker">
+      <image class="imm-corner-img" mode="aspectFill" src="{{themeImage}}" />
+    </view>
+
+    <view class="imm-content">
+      <view class="imm-ring-wrap {{timer.isRunning ? 'imm-ring-wrap--active' : ''}}">
+        <view wx:if="{{timer.isRunning}}" class="imm-orbit-halo" />
+        <view wx:if="{{timer.isRunning}}" class="imm-orbit-dash" />
+        <view wx:if="{{progressPercent > 0}}" class="ring-half ring-half--right">
+          <view class="ring-arc ring-arc--right imm-arc" style="transform: rotate({{rightArcDeg}}deg);" />
+        </view>
+        <view wx:if="{{progressPercent > 50}}" class="ring-half ring-half--left">
+          <view class="ring-arc ring-arc--left imm-arc" style="transform: rotate({{leftArcDeg}}deg);" />
+        </view>
+        <view class="imm-ring">
+          <view class="imm-status-line">
+            <view class="imm-status-dot {{timer.isRunning ? 'imm-status-dot--live' : ''}}" />
+            <text class="imm-status-text">第 {{timer.round}} 轮 · {{timer.mode === 'focus' ? '沉浸专注' : '短暂休息'}}</text>
+          </view>
+
+          <text class="imm-time {{timeAnimPhase === 1 ? 'time-glide-a' : (timeAnimPhase === 2 ? 'time-glide-b' : '')}}">{{countdownText}}</text>
+
+          <text class="imm-pct">{{progressPercent}}%</text>
+        </view>
+      </view>
+
+      <text class="imm-quote {{quoteAnimPhase === 1 ? 'quote-fade-a' : (quoteAnimPhase === 2 ? 'quote-fade-b' : '')}}" catchtap="nextQuote">「{{currentQuote}}」</text>
+
+      <view class="imm-actions">
+        <button class="imm-btn" hover-class="tap-bounce" catchtap="onToggleTimer">{{timer.isRunning ? '暂停' : '继续'}}</button>
+        <view
+          class="imm-hold-btn {{holdExiting ? 'imm-hold-btn--holding' : ''}}"
+          bindtouchstart="onHoldExitStart"
+          bindtouchend="onHoldExitEnd"
+          bindtouchcancel="onHoldExitEnd"
+        >
+          <view class="imm-hold-fill" />
+          <text class="imm-hold-text">{{holdExiting ? '继续按住退出…' : '长按退出沉浸'}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:else class="page-shell {{pageReady ? 'page-shell--show' : 'page-shell--hidden'}}">
+    <!-- 今日校园状态与问候 -->
+    <view class="card hero-card anim-enter">
+      <view class="hero-top">
+        <view class="hero-left">
+          <text class="eyebrow">今日自习工作台 · {{dateLabel}}</text>
+          <text class="hero-greeting">{{greeting.title}}</text>
+        </view>
+        <view class="hero-right">
+          <view class="theme-pill" hover-class="tap-bounce" catchtap="openThemePicker">
+            <image class="theme-pill-thumb" mode="aspectFill" src="{{themeImage}}" />
+            <view class="theme-pill-chevron" />
+          </view>
+          <text class="hero-clock">{{timeText}}</text>
+        </view>
+      </view>
+
+      <view class="course-banner" hover-class="tap-bounce" bindtap="goSchedule">
+        <view class="course-banner-main">
+          <view class="course-banner-title-row">
+            <view wx:if="{{courseStatus.status === 'ongoing' || courseStatus.status === 'upcoming'}}" class="status-live-dot" />
+            <text class="course-banner-title">{{courseStatus.title}}</text>
+          </view>
+          <text class="course-banner-sub">{{courseStatus.detail}}</text>
+        </view>
+        <text class="course-banner-link">课表 ›</text>
+      </view>
+
+      <view class="quick-stats">
+        <view class="qstat">
+          <text class="qstat-val">{{todayFocusMinutes}}</text>
+          <text class="qstat-lbl">今日专注(分)</text>
+        </view>
+        <view class="qstat">
+          <text class="qstat-val">{{pendingTodoCount}}</text>
+          <text class="qstat-lbl">待办未完成</text>
+        </view>
+        <view class="qstat">
+          <text class="qstat-val">{{courseStatus.todayCount}}</text>
+          <text class="qstat-lbl">今日课程</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 番茄专注计时器 -->
+    <view class="card focus-card anim-enter stagger-1">
+      <view class="section-header">
+        <view class="section-head-main">
+          <text class="section-title">番茄专注</text>
+          <text class="section-sub">把这一段时间留给眼前的这一件事</text>
+        </view>
+        <button class="btn-ghost" hover-class="tap-bounce" catchtap="enterImmersive">沉浸模式</button>
+      </view>
+
+      <view class="seg-track preset-row">
+        <view class="seg-inner">
+          <view class="seg-slider preset-slider" style="transform: translate3d({{presetIndex * 100}}%, 0, 0);" />
+          <view
+            wx:for="{{presets}}"
+            wx:key="*this"
+            class="seg-item preset-chip {{timer.focusMinutes === item ? 'seg-item--active preset-chip--active' : ''}}"
+            data-minutes="{{item}}"
+            catchtap="onSelectPreset"
+          >
+            {{item}} 分钟
+          </view>
+        </view>
+      </view>
+
+      <view class="dial-shell">
+        <view class="dial-ring-wrap {{timer.isRunning ? 'dial-ring-wrap--active' : ''}}">
+          <view wx:if="{{timer.isRunning}}" class="dial-orbit-halo" />
+          <view wx:if="{{progressPercent > 0}}" class="ring-half ring-half--right">
+            <view class="ring-arc ring-arc--right" style="transform: rotate({{rightArcDeg}}deg);" />
+          </view>
+          <view wx:if="{{progressPercent > 50}}" class="ring-half ring-half--left">
+            <view class="ring-arc ring-arc--left" style="transform: rotate({{leftArcDeg}}deg);" />
+          </view>
+          <view class="dial-ring {{timer.isRunning ? 'dial-ring--active' : ''}}">
+            <text class="dial-phase">第 {{timer.round}} 轮 · {{timer.mode === 'focus' ? '专注' : '休息'}}</text>
+
+            <text class="dial-time {{timeAnimPhase === 1 ? 'time-glide-a' : (timeAnimPhase === 2 ? 'time-glide-b' : '')}}">{{countdownText}}</text>
+
+            <text class="dial-hint">{{timer.isRunning ? '计时进行中，切换页面不会中断' : (timer.mode === 'break' ? '点击下方开始休息' : '点击下方开始专注')}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="timer-controls">
+        <button class="ctrl-sub" hover-class="tap-bounce" catchtap="onResetTimer">重置</button>
+        <button class="ctrl-main {{timer.isRunning ? 'ctrl-main--running' : ''}}" hover-class="tap-bounce" catchtap="onToggleTimer">{{timer.isRunning ? '暂停' : (timer.mode === 'break' ? '开始休息' : '开始专注')}}</button>
+        <button class="ctrl-sub" hover-class="tap-bounce" catchtap="onSkipPhase">跳过</button>
+      </view>
+
+      <view wx:if="{{completedDots.length}}" class="completed-dots">
+        <view wx:for="{{completedDots}}" wx:key="*this" class="completed-dot" />
+        <text wx:if="{{timer.completed > 8}}" class="completed-more">×{{timer.completed}}</text>
+      </view>
+
+      <text class="focus-quote-line {{quoteAnimPhase === 1 ? 'quote-fade-a' : (quoteAnimPhase === 2 ? 'quote-fade-b' : '')}}" catchtap="nextQuote">「{{currentQuote}}」</text>
+
+      <view wx:if="{{pendingSyncCount > 0}}" class="timer-foot">
+        <text class="sync-warn" bindtap="retrySyncFocus">
+          {{pendingSyncCount}} 条记录待同步（点击重试）
+        </text>
+      </view>
+    </view>
+
+    <!-- 今日待办 -->
+    <view class="card todo-card anim-enter stagger-2">
+      <view class="section-header">
+        <view class="section-head-main">
+          <text class="section-title">今日待办</text>
+          <text class="section-sub">与网页端实时同步，轻点圆圈即可打卡</text>
+        </view>
+        <text class="badge">{{doneTodoCount}} / {{todos.length}}</text>
+      </view>
+
+      <view class="todo-input-row">
+        <input
+          class="field-input todo-input"
+          value="{{newTodoTitle}}"
+          placeholder="添加一条今日待办…"
+          maxlength="200"
+          cursor-spacing="16"
+          confirm-type="done"
+          bindinput="onTodoInput"
+          bindconfirm="onAddTodo"
+        />
+        <button class="btn-primary todo-add-btn" loading="{{addingTodo}}" disabled="{{addingTodo}}" bindtap="onAddTodo">
+          添加
+        </button>
+      </view>
+
+      <view wx:if="{{errorMsg}}" class="alert-error alert-error--row">
+        <text class="alert-error-text">{{errorMsg}}</text>
+        <text class="retry-inline" bindtap="loadDashboardData">点击重试</text>
+      </view>
+
+      <view wx:if="{{loadingTodos && !todos.length}}">
+        <calm-loader variant="focus" compact="{{true}}" subtitle="正在同步待办清单…" />
+      </view>
+
+      <view wx:elif="{{!todos.length}}" class="empty-box">
+        <view class="empty-medallion">
+          <view class="empty-medallion-dot" />
+        </view>
+        <text class="empty-title">还没有待办事项</text>
+        <text class="empty-desc">写下今天最想推进的 1–3 件小事吧</text>
+      </view>
+
+      <view wx:else class="todo-list">
+        <view wx:for="{{todos}}" wx:key="id" class="todo-item {{item.completed ? 'todo-item--done' : ''}}">
+          <view class="todo-check" data-id="{{item.id}}" bindtap="onToggleTodo">
+            <view class="check-circle {{item.completed ? 'check-circle--done' : ''}}">
+              <text wx:if="{{item.completed}}" class="check-mark">✓</text>
+            </view>
+            <text class="todo-title {{item.completed ? 'todo-title--done' : ''}}">{{item.title}}</text>
+          </view>
+          <view class="todo-del" data-id="{{item.id}}" bindtap="onDeleteTodo">删除</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <theme-picker
+    visible="{{showThemePicker}}"
+    current="{{themeKey}}"
+    themes="{{themes}}"
+    theme-class="{{themeClass}}"
+    bind:select="onSelectTheme"
+    bind:close="closeThemePicker"
+  />
+</view>
