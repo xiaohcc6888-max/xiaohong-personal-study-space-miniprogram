@@ -1069,3 +1069,28 @@ test("course phone calendar reminders, imminent 20-min highlight, and error fall
   const focusWxml = readMp("pages/focus/focus.wxml");
   assert.ok(focusWxml.includes("onRemindNextCourse") && focusWxml.includes("course-banner--imminent"), "focus.wxml must wire imminent banner and next-course reminder");
 });
+
+test("ai study agent action header decoding, enableAgent flag, and receipt card binding", () => {
+  const agentActions = require(path.join(MP_ROOT, "utils/agent-actions.js"));
+  const readMp = (rel) => fs.readFileSync(path.join(MP_ROOT, rel), "utf8");
+
+  const sample = [
+    { tool: "add_todo", ok: true, label: "已添加待办：今晚背 50 个六级单词" },
+    { tool: "delete_all", ok: false, label: "已拦截未授权操作：删除类动作请手动确认" },
+  ];
+  const encoded = Buffer.from(JSON.stringify(sample), "utf8").toString("base64");
+  const decoded = agentActions.decodeAgentActionsHeader(encoded);
+  assert.deepEqual(decoded, sample);
+
+  // Malformed or empty inputs must safely return []
+  assert.deepEqual(agentActions.decodeAgentActionsHeader(""), []);
+  assert.deepEqual(agentActions.decodeAgentActionsHeader("not-valid-base64!!!"), []);
+  assert.deepEqual(agentActions.decodeAgentActionsHeader(Buffer.from("{}", "utf8").toString("base64")), []);
+
+  const aiJs = readMp("pages/ai/ai.js");
+  assert.ok(aiJs.includes("enableAgent: true"), "ai.js must enable controlled study agent actions");
+  assert.ok(aiJs.includes("X-Agent-Actions"), "ai.js must read X-Agent-Actions header");
+
+  const aiWxml = readMp("pages/ai/ai.wxml");
+  assert.ok(aiWxml.includes("agent-actions-box") && aiWxml.includes("agent-action-pill"), "ai.wxml must render agent execution receipt cards");
+});

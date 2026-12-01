@@ -5,8 +5,9 @@ const themeUtil = require("../../utils/theme");
 const ambient = require("../../utils/ambient");
 const { STORAGE_KEYS, readStorage, writeStorage, removeStorage } = require("../../utils/config");
 const validate = require("../../utils/validate");
+const agentActions = require("../../utils/agent-actions");
 
-const DEFAULT_SUGGESTIONS = ["回顾一下昨天", "今天先做什么", "帮我安排今晚", "问我一个问题"];
+const DEFAULT_SUGGESTIONS = ["今天先做什么", "帮我安排今晚", "帮我加一条今晚复习待办", "回顾一下昨天"];
 
 function decorateMessage(msg) {
   return {
@@ -14,6 +15,7 @@ function decorateMessage(msg) {
     role: msg.role,
     content: msg.content || "",
     pending: Boolean(msg.pending),
+    actions: Array.isArray(msg.actions) ? msg.actions : [],
     blocks: msg.role === "assistant" && !msg.pending ? markdown.parseMarkdownBlocks(msg.content || "") : [],
   };
 }
@@ -220,6 +222,7 @@ Page({
       conversationId: this.data.conversationId || undefined,
       studioContext: {
         kind: "companion",
+        enableAgent: true,
         document: buildContextSummary(this.data.context),
       },
     };
@@ -237,10 +240,18 @@ Page({
         const replyText = String(res.data || "").trim() || "AI 暂时没有返回内容，请再试一次。";
         const nextConvId =
           api.getHeaderCaseInsensitive(res.headers, "X-Conversation-Id") || this.data.conversationId;
+        const executedActions = agentActions.decodeAgentActionsHeader(
+          api.getHeaderCaseInsensitive(res.headers, "X-Agent-Actions"),
+        );
         if (nextConvId) {
           writeStorage(STORAGE_KEYS.CONVERSATION_ID, nextConvId);
         }
-        const finalAi = decorateMessage({ id: pendingAi.id, role: "assistant", content: replyText });
+        const finalAi = decorateMessage({
+          id: pendingAi.id,
+          role: "assistant",
+          content: replyText,
+          actions: executedActions,
+        });
         const finalMessages = nextHistory.concat([finalAi]);
         this.setData(
           {
@@ -251,6 +262,19 @@ Page({
           },
           () => this.scrollToBottom(),
         );
+        if (executedActions.some((a) => a.ok)) {
+          api
+            .get("/api/companion/context")
+            .then((ctx) => {
+              if (ctx) {
+                this.setData({
+                  context: ctx,
+                  suggestions: ctx.suggestions && ctx.suggestions.length ? ctx.suggestions : DEFAULT_SUGGESTIONS,
+                });
+              }
+            })
+            .catch(() => {});
+        }
         api
           .get("/api/conversations")
           .then((convRes) => {
