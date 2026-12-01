@@ -1,8 +1,91 @@
 # 晓红个人学习空间微信小程序（Xiaohong Personal Study Space MiniProgram）
 
-> 杭州师范大学数据科学与大数据技术专业《移动项目开发》课程个人项目(24级)
+> 杭州师范大学数据科学与大数据技术专业《移动项目开发》课程个人项目（24级）
 
-本项目采用**原生微信小程序 + FastAPI 后端 + PostgreSQL + Redis + Docker** 分离架构，面向在校大学生日常学习节奏，整合校园开场封面、番茄专注计时、待办追踪、智能课表（含 OCR 识图导入）、学习计划管理、上下文感知 AI 学习助手与近 7 天学习统计等功能，并支持 6 套主题皮肤与四类健壮性边界防护。
+<p>
+  <img src="https://img.shields.io/badge/%E5%BE%AE%E4%BF%A1%E5%B0%8F%E7%A8%8B%E5%BA%8F-%E5%8E%9F%E7%94%9F%E5%BC%80%E5%8F%91%20(8%20Pages)-07C160?style=flat-square&logo=wechat&logoColor=white" alt="原生微信小程序" />
+  <img src="https://img.shields.io/badge/Backend-FastAPI%20%2B%20PostgreSQL%20%2B%20Redis-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI + PostgreSQL + Redis" />
+  <img src="https://img.shields.io/badge/Deploy-Docker%20Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose" />
+  <img src="https://img.shields.io/badge/%E8%87%AA%E5%8A%A8%E5%8C%96%E6%B5%8B%E8%AF%95-19%2F19%20%E9%80%9A%E8%BF%87-2EA043?style=flat-square&logo=node.js&logoColor=white" alt="自动化测试 19/19 通过" />
+  <img src="https://img.shields.io/badge/%E5%AE%89%E5%85%A8%E9%9A%94%E7%A6%BB-API%20Key%20%E4%BB%85%E5%90%8E%E7%AB%AF%E6%89%98%E7%AE%A1-1F6FEB?style=flat-square" alt="API Key 仅后端托管" />
+</p>
+
+本项目面向在校大学生日常学习节奏，采用 **原生微信小程序 + FastAPI 后端 + PostgreSQL + Redis + Docker** 前后端分离架构，整合 **杭师大仓前行政楼 Canvas 2D 3D 校园封面**、**番茄专注与沉浸模式**、**今日待办追踪**、**智能课表（OCR 识图 + 手机系统日历 16 周循环提醒）**、**学习计划与任务联动**、**结合课表上下文的 AI 学习助手** 以及 **近 7 天学习数据统计与 6 套主题皮肤**，并针对移动端真实网络与交互场景内建四类健壮性边界防护。
+
+---
+
+## 真机实拍界面展示（iOS 微信真机实测）
+
+### 1. 校园 3D 封面、鉴权与专注工作台
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-cover-day.jpg" width="195" alt="校园封面 · 晴昼 3D" /></td>
+    <td align="center"><img src="docs/screenshots/02-cover-night.jpg" width="195" alt="校园封面 · 华灯静夜" /></td>
+    <td align="center"><img src="docs/screenshots/03-login.jpg" width="195" alt="账号登录与注册" /></td>
+    <td align="center"><img src="docs/screenshots/04-focus-home.jpg" width="195" alt="今日专注与上课提示" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>① 仓前行政楼 3D 封面（晴昼）</sub></td>
+    <td align="center"><sub>② 3D 校园夜景（华灯与星空）</sub></td>
+    <td align="center"><sub>③ 账号鉴权与登录注册</sub></td>
+    <td align="center"><sub>④ 今日专注与实时课程横幅</sub></td>
+  </tr>
+</table>
+
+### 2. 沉浸专注、智能课表 OCR 与系统日历提醒
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/05-focus-immersive.jpg" width="195" alt="沉浸番茄专注" /></td>
+    <td align="center"><img src="docs/screenshots/06-schedule-day.jpg" width="195" alt="按天课表视图" /></td>
+    <td align="center"><img src="docs/screenshots/07-schedule-ocr.jpg" width="195" alt="课表 OCR 识图导入" /></td>
+    <td align="center"><img src="docs/screenshots/08-calendar-reminder.jpg" width="195" alt="iOS 系统日历每周提醒" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>⑤ 沉浸模式番茄钟计时</sub></td>
+    <td align="center"><sub>⑥ 按天课表与一键设提醒</sub></td>
+    <td align="center"><sub>⑦ 教务课表识图 / PDF 导入</sub></td>
+    <td align="center"><sub>⑧ 手机系统日历每周循环提醒</sub></td>
+  </tr>
+</table>
+
+### 3. AI 计划生成、任务详情、上下文助教与学习统计
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/09-plan-ai.jpg" width="195" alt="AI 智能生成学习计划" /></td>
+    <td align="center"><img src="docs/screenshots/10-plan-detail.jpg" width="195" alt="学习计划详情与任务清单" /></td>
+    <td align="center"><img src="docs/screenshots/11-ai-chat.jpg" width="195" alt="AI 学习助手上下文回复" /></td>
+    <td align="center"><img src="docs/screenshots/12-stats.jpg" width="195" alt="学习统计 KPI 与趋势" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>⑨ AI 结合课表生成周计划</sub></td>
+    <td align="center"><sub>⑩ 任务清单勾选与进度联动</sub></td>
+    <td align="center"><sub>⑪ 感知课表与计划的 AI 助教</sub></td>
+    <td align="center"><sub>⑫ 四格 KPI 与近 7 天专注趋势</sub></td>
+  </tr>
+</table>
+
+> 注：以上均基于 iOS 微信真机实测截取；为保护个人隐私，课表截图中真实任课教师姓名已作局部脱敏模糊处理。
+
+---
+
+## 系统架构
+
+```mermaid
+flowchart LR
+  MP["原生微信小程序 (8 页面)<br/>Canvas 2D 3D · 番茄钟 · OCR 上传<br/>wx.addPhoneRepeatCalendar · utils/api.js"]
+  API["FastAPI 后端容器 (Python 3.12)<br/>鉴权 · RapidOCR 课表解析 · AI 代理 · 限流"]
+  PG[("PostgreSQL 16<br/>课表 / 计划 / 专注 / 对话历史")]
+  RD[("Redis 7<br/>会话与响应缓存")]
+  LLM["外部大模型 API<br/>(AI_API_KEY 仅存于后端 .env)"]
+
+  MP -->|"HTTPS / REST + Multipart<br/>(PATCH 自动映射为 POST 覆盖头)"| API
+  API --> PG
+  API --> RD
+  API -->|"服务端代理转发"| LLM
+```
 
 ---
 
@@ -13,13 +96,22 @@
 | **F1** | 校园封面 | 杭师大仓前行政楼原生 Canvas 2D 3D 模型（支持拖拽旋转、缩放、预设视角、晨光/晴昼/暮色/华灯切换及实景对照）与校园时钟 | `pages/cover/`、`components/campus-building-3d/`、`utils/campus-model-data.js` |
 | **F2** | 账号鉴权 | 用户名/密码注册、登录、会话自动续检、安全登出与修改密码，登录态与个人资料缓存按用户隔离 | `pages/auth/`、`utils/auth.js`、`/api/auth/*` |
 | **F3** | 番茄专注 | 25/45/60 分钟专注预设与休息切换、沉浸模式、基于时间戳的后台防漂移与失败待同步队列防重提交 | `pages/focus/`、`utils/timer.js`、`POST /api/focus/sessions` |
-| **F4** | 今日待办 | 待办事项创建、勾选完成、删除确认及失败单条回滚，同步展示今日课程实时状态横幅 | `pages/focus/`、`utils/campus-day.js`、`/api/todos*` |
-| **F5** | 智能课表 | 按天 / 按周双视图切换、今日高亮、杭师大作息节次预设、手动新增课程（含表单校验）与删除 | `pages/schedule/`、`utils/campus-day.js`、`/api/schedule*` |
+| **F4** | 今日待办 | 待办事项创建、勾选完成、删除确认及失败单条回滚，同步展示今日课程实时状态横幅与设提醒入口 | `pages/focus/`、`utils/campus-day.js`、`/api/todos*` |
+| **F5** | 智能课表 | 按天 / 按周双视图切换、课前 20 分钟高亮倒计时、杭师大作息节次预设、新增/删除课程，以及手机系统日历 16 周每周循环提醒（课前 15 分钟闹钟） | `pages/schedule/`、`utils/campus-day.js`、`utils/reminder.js`、`/api/schedule*` |
 | **F6** | 课表识图 | 支持从相册/拍照或微信聊天选取课表截图与 PDF 上传至后端 OCR 识别，支持双教师去重与行内编辑校对后批量导入 | `pages/schedule/`、`utils/api.js`、`POST /api/schedule/import` |
 | **F7** | 学习计划 | 学习计划列表展示与进度条追踪、手动创建计划（自动生成结构化 Markdown）、AI 结合课表生成周期计划 | `pages/plans/`、`/api/plans`、`POST /api/plans/ai` |
 | **F8** | 计划详情 | 任务清单勾选（双向同步计划文档任务状态）、新增任务、切换进行/暂停/完成状态及 `baseUpdatedAt` 409 冲突自动刷新 | `pages/plan-detail/`、`utils/markdown.js`、`/api/plans/{id}*` |
 | **F9** | AI 助手 | 结合今日课程与待办上下文提问、快捷推荐提问、纯 CSS 纸飞机发送态、历史会话管理与断网自动回填重发 | `pages/ai/`、`/api/ai`、`/api/conversations*` |
 | **F10** | 数据统计与设置 | 近 7 天专注柱状图、四格核心 KPI 汇总、个人资料编辑、修改密码弹窗、6 套主题切换与全页错误一键重试 | `pages/stats/`、`utils/stats.js`、`utils/theme.js`、`/api/views/statistics` |
+
+---
+
+## 工程亮点与健壮性保障
+
+- **四类交互与网络边界防护**：通过 [validate.js](miniprogram/utils/validate.js) 统一空值/控制字符/长度/数值区间校验；全数据页支持内联错误重试与 15s 超时保护；7 个表单/操作页统一加装同步防重提交锁；计划编辑基于 `baseUpdatedAt` 拦截 409 并发冲突并自动刷新。
+- **360° 五槽位 3D 射线–AABB 遮挡**：[campus-building-3d.js](miniprogram/components/campus-building-3d/campus-building-3d.js) 按建筑 4 大体量 + 逐层自底向上绘制，并以射线与体量 XZ 包围盒相交计算树木、路灯、花坛的穿插渲染顺序，配合树底接地阴影，消除各视角旋转透视穿模。
+- **轻量化原生主包（< 1.8 MB）**：坚持零 `<web-view>`、零 `<svg>`、纯 CSS 呼吸微动效与 `prefers-reduced-motion` 支持，真机展示图统一独立存放在主包外的 `docs/screenshots/`，不影响小程序包体积。
+- **凭据与隐私严格隔离**：所有 `AI_API_KEY` 与数据库口令仅保留在后端 `.env`；前端账号切换及 401 失效时自动清空用户维度本地缓存，防止多账号串台。
 
 ---
 
@@ -41,9 +133,11 @@ xiaohong-personal-study-space-miniprogram/
 │   ├── assets/                  # 6 套主题背景图、Tab 图标与校徽/校园实景
 │   ├── components/              # 3D 建筑、纯 CSS 流光背景、加载骨架、主题选择器
 │   ├── pages/                   # cover / auth / focus / schedule / plans / plan-detail / ai / stats
-│   └── utils/                   # api (PATCH 兼容代理) / auth / timer / campus-day / stats / validate 等
+│   └── utils/                   # api / auth / timer / campus-day / reminder / stats / validate 等
+├── docs/
+│   └── screenshots/             # 12 张真机界面截图（位于主包外，不占用小程序体积）
 ├── tests/
-│   └── miniprogram.test.js      # Node 内置测试框架编写的 18 项回归与边界测试
+│   └── miniprogram.test.js      # Node 内置测试框架编写的 19 项回归与边界测试
 ├── compose.yaml                 # PostgreSQL + Redis + FastAPI Docker 编排配置
 ├── .env.example                 # 环境变量示例模板（不含任何真实密钥）
 └── project.config.json          # 微信开发者工具项目配置
@@ -79,7 +173,7 @@ curl http://127.0.0.1:8000/api/health
 
 ## 自动化测试
 
-运行小程序纯逻辑、静态规范与四类边界自动化测试（共 18 项，无需联网与微信开发者工具 GUI）：
+运行小程序纯逻辑、静态规范、3D 遮挡与四类边界自动化测试（**共 19 项**，无需联网与微信开发者工具 GUI）：
 
 ```bash
 node --test tests/miniprogram.test.js
