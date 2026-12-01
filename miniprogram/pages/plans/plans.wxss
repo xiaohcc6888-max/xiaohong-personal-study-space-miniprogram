@@ -1,0 +1,70 @@
+.topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 10rpx;
+}
+
+.action-row {
+  display: flex;
+  gap: 16rpx;
+}
+
+.action-btn,
+button.action-btn:not([size='mini']) {
+  width: auto;
+  flex: 1;
+  height: 78rpx;
+  font-size: 27rpx;
+}
+
+.plan-card {
+  padding: 28rpx;
+}
+
+.plan-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.plan-name {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+  flex: 1;
+}
+
+.plan-goal {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 25rpx;
+  color: var(--mp-muted);
+  line-height: 1.55;
+}
+
+.plan-progress-row {
+  margin-top: 20rpx;
+  margin-bottom: 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 23rpx;
+}
+
+.plan-pct {
+  font-weight: 700;
+  color: var(--mp-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.row-2 {
+  display: flex;
+  gap: 16rpx;
+}
+
+.col {
+  flex: 1;
+}

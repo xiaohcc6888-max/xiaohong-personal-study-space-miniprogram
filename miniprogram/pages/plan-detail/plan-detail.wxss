@@ -1,0 +1,230 @@
+.topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 10rpx;
+}
+
+.detail-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.detail-goal {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 26rpx;
+  color: var(--mp-muted);
+  line-height: 1.6;
+}
+
+.progress-meta {
+  margin-top: 22rpx;
+  margin-bottom: 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 24rpx;
+}
+
+.pct {
+  font-weight: 700;
+  color: var(--mp-accent);
+}
+
+.status-pills {
+  margin-top: 22rpx;
+  display: flex;
+  gap: 12rpx;
+}
+
+.status-pill {
+  flex: 1;
+  text-align: center;
+  padding: 12rpx 0;
+  border-radius: 16rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  background: var(--mp-ghost-bg);
+  color: var(--mp-muted);
+  transition: background 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.24s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.status-pill--active {
+  background: var(--mp-accent);
+  color: var(--mp-on-accent);
+}
+
+.add-task-row {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: 20rpx;
+}
+
+.add-task-input {
+  flex: 1;
+  height: 78rpx;
+}
+
+.add-task-btn,
+button.add-task-btn:not([size='mini']) {
+  width: 132rpx;
+  height: 78rpx;
+  padding: 0;
+  font-size: 26rpx;
+  flex-shrink: 0;
+}
+
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  padding: 20rpx;
+  border-radius: 18rpx;
+  background: var(--mp-soft-bg);
+  border: 2rpx solid var(--mp-soft-border);
+  transition: opacity 0.28s ease,
+    background 0.28s ease,
+    border-color 0.28s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.task-row--done {
+  opacity: 0.7;
+}
+
+.check-box {
+  position: relative;
+  width: 40rpx;
+  height: 40rpx;
+  margin-top: 2rpx;
+  border-radius: 12rpx;
+  border: 3rpx solid var(--mp-accent-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.check-box--done {
+  background: var(--mp-success);
+  border-color: var(--mp-success);
+  animation: taskCheckAura 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.check-tick {
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+  animation: taskTickIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.task-text {
+  flex: 1;
+  font-size: 27rpx;
+  color: var(--mp-ink);
+  line-height: 1.5;
+  transition: color 0.24s ease, opacity 0.24s ease;
+}
+
+.task-text--done {
+  text-decoration: line-through;
+  color: var(--mp-muted);
+}
+
+@keyframes taskCheckAura {
+  0% {
+    box-shadow: 0 0 0 0 var(--mp-accent-border);
+    transform: scale(0.92);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+  100% {
+    box-shadow: 0 0 0 12rpx transparent;
+    transform: scale(1);
+  }
+}
+
+@keyframes taskTickIn {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-pill,
+  .task-row,
+  .check-box,
+  .check-box--done,
+  .check-tick,
+  .task-text {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.md-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.md-h1 {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+  margin-top: 8rpx;
+}
+
+.md-h2 {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--mp-accent);
+  margin-top: 14rpx;
+}
+
+.md-h3 {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+  margin-top: 8rpx;
+}
+
+.md-p,
+.md-bullet,
+.md-ordered,
+.md-task {
+  font-size: 26rpx;
+  color: var(--mp-ink);
+  line-height: 1.65;
+}
+
+.md-code {
+  padding: 16rpx 20rpx;
+  border-radius: 14rpx;
+  background: var(--mp-ghost-bg);
+  font-family: monospace;
+  font-size: 23rpx;
+  color: var(--mp-ink);
+  white-space: pre-wrap;
+}

@@ -1,0 +1,138 @@
+<view class="theme-root {{themeClass}}" bindtap="onBgTap" bindtouchmove="onBgTouchMove">
+  <view class="theme-bg-layer">
+    <image class="theme-bg-img" mode="aspectFill" src="{{themeImage}}" />
+    <view class="theme-bg-scrim" />
+    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker}}" />
+  </view>
+
+  <view class="page-shell {{pageReady ? 'page-shell--show' : 'page-shell--hidden'}}">
+    <view wx:if="{{errorMsg}}" class="alert-error alert-error--row">
+      <text class="alert-error-text">{{errorMsg}}</text>
+      <text class="retry-inline" bindtap="loadDetail">点击重试</text>
+    </view>
+
+    <calm-loader wx:if="{{loading && !plan}}" variant="plan-detail" />
+
+    <block wx:elif="{{plan}}">
+      <!-- 顶部概览 -->
+      <view class="card anim-enter">
+        <view class="topbar-row">
+          <text class="eyebrow">学习路径详情</text>
+          <view class="theme-pill" hover-class="tap-bounce" catchtap="openThemePicker">
+            <image class="theme-pill-thumb" mode="aspectFill" src="{{themeImage}}" />
+            <view class="theme-pill-chevron" />
+          </view>
+        </view>
+
+        <view class="detail-top">
+          <text class="page-title">{{plan.name}}</text>
+          <text class="badge">{{statusLabel}}</text>
+        </view>
+        <text wx:if="{{plan.goal}}" class="detail-goal">{{plan.goal}}</text>
+
+        <view class="progress-meta">
+          <text class="muted">已完成 {{completedCount}} / {{tasks.length}} 项任务</text>
+          <text class="pct">{{progress}}%</text>
+        </view>
+        <view class="progress-track">
+          <view class="progress-fill" style="width: {{progress}}%;"></view>
+        </view>
+
+        <view class="status-pills">
+          <view
+            wx:for="{{statusOptions}}"
+            wx:key="value"
+            class="status-pill {{plan.status === item.value ? 'status-pill--active' : ''}}"
+            data-status="{{item.value}}"
+            bindtap="onChangeStatus"
+          >
+            {{item.label}}
+          </view>
+        </view>
+      </view>
+
+      <!-- 任务清单（双向同步到文档） -->
+      <view class="card">
+        <view class="section-header">
+          <view class="section-head-main">
+            <text class="section-title">任务清单</text>
+            <text class="section-sub">勾选后会自动同步计划文档与网页端进度</text>
+          </view>
+        </view>
+
+        <view class="add-task-row">
+          <input
+            class="field-input add-task-input"
+            value="{{newTaskTitle}}"
+            placeholder="新增一条任务（自动写入任务安排）…"
+            maxlength="200"
+            cursor-spacing="16"
+            confirm-type="done"
+            bindinput="onTaskInput"
+            bindconfirm="onAddTask"
+          />
+          <button class="btn-primary add-task-btn" loading="{{addingTask}}" disabled="{{addingTask}}" bindtap="onAddTask">
+            新增
+          </button>
+        </view>
+
+        <view wx:if="{{!tasks.length}}" class="empty-box">
+          <text class="empty-desc">当前计划还没有拆解任务，可在上方直接添加</text>
+        </view>
+
+        <view wx:else class="task-list">
+          <view
+            wx:for="{{tasks}}"
+            wx:key="id"
+            class="task-row {{item.status === 'done' ? 'task-row--done' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="onToggleTask"
+          >
+            <view class="check-box {{item.status === 'done' ? 'check-box--done' : ''}}">
+              <text wx:if="{{item.status === 'done'}}" class="check-tick">✓</text>
+            </view>
+            <text class="task-text {{item.status === 'done' ? 'task-text--done' : ''}}">{{item.title}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 计划文档阅读 -->
+      <view class="card">
+        <view class="section-header">
+          <text class="section-title">计划说明与文档</text>
+          <text class="btn-ghost" bindtap="toggleDocExpanded">{{docExpanded ? '收起正文' : '展开全文'}}</text>
+        </view>
+
+        <view wx:if="{{docExpanded}}" class="md-body">
+          <view wx:for="{{docBlocks}}" wx:key="index" class="md-block md-{{item.type}}">
+            <text wx:if="{{item.type === 'task'}}">{{item.done ? '☑ ' : '☐ '}}{{item.text}}</text>
+            <text wx:elif="{{item.type === 'bullet'}}">• {{item.text}}</text>
+            <text wx:elif="{{item.type === 'ordered'}}">{{item.index}}. {{item.text}}</text>
+            <text wx:else>{{item.text}}</text>
+          </view>
+        </view>
+        <text wx:else class="muted">点击「展开全文」查看完整学习指导与 Markdown 计划正文。</text>
+      </view>
+
+      <button class="btn-danger" bindtap="onDeletePlan">删除此学习计划</button>
+    </block>
+
+    <view wx:else class="card empty-box">
+      <text class="empty-title">未能加载学习计划</text>
+      <text class="empty-desc">可能已被删除或网络暂时不可用</text>
+      <view style="display:flex;gap:16rpx;justify-content:center;margin-top:24rpx;">
+        <button class="btn-secondary" bindtap="loadDetail">重新加载</button>
+        <button class="btn-primary" bindtap="goPlans">返回计划列表</button>
+      </view>
+    </view>
+  </view>
+
+  <theme-picker
+    visible="{{showThemePicker}}"
+    current="{{themeKey}}"
+    themes="{{themes}}"
+    theme-class="{{themeClass}}"
+    bind:select="onSelectTheme"
+    bind:close="closeThemePicker"
+  />
+</view>

@@ -1,0 +1,146 @@
+<view class="theme-root {{themeClass}}" bindtap="onBgTap" bindtouchmove="onBgTouchMove">
+  <view class="theme-bg-layer">
+    <image class="theme-bg-img" mode="aspectFill" src="{{themeImage}}" />
+    <view class="theme-bg-scrim" />
+    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !showCreateModal && !showAiModal}}" />
+  </view>
+
+  <view class="page-shell {{pageReady ? 'page-shell--show' : 'page-shell--hidden'}}">
+    <view class="card anim-enter">
+      <view class="topbar-row">
+        <text class="eyebrow">目标拆解与进度追踪</text>
+        <view class="theme-pill" hover-class="tap-bounce" catchtap="openThemePicker">
+          <image class="theme-pill-thumb" mode="aspectFill" src="{{themeImage}}" />
+          <view class="theme-pill-chevron" />
+        </view>
+      </view>
+
+      <view class="section-header">
+        <view class="section-head-main">
+          <text class="page-title">学习计划</text>
+        </view>
+        <text class="badge">{{plans.length}} 个计划</text>
+      </view>
+
+      <view class="action-row">
+        <button class="btn-primary action-btn" hover-class="tap-bounce" bindtap="openAiModal">AI 生成计划</button>
+        <button class="btn-secondary action-btn" hover-class="tap-bounce" bindtap="openCreateModal">新建手动计划</button>
+      </view>
+    </view>
+
+    <view wx:if="{{errorMsg}}" class="alert-error alert-error--row">
+      <text class="alert-error-text">{{errorMsg}}</text>
+      <text class="retry-inline" bindtap="loadPlans">点击重试</text>
+    </view>
+
+    <calm-loader wx:if="{{loading && !plans.length}}" variant="plans" />
+
+    <view wx:elif="{{!plans.length}}" class="card empty-box anim-enter stagger-1">
+      <view class="empty-medallion">
+        <view class="empty-medallion-dot" />
+      </view>
+      <text class="empty-title">还没有学习计划</text>
+      <text class="empty-desc">试试「AI 生成计划」，系统会结合你的课表自动拆解每周任务</text>
+    </view>
+
+    <view wx:else>
+      <view
+        wx:for="{{plans}}"
+        wx:key="id"
+        class="card plan-card anim-enter"
+        hover-class="tap-bounce"
+        data-id="{{item.id}}"
+        bindtap="openDetail"
+      >
+        <view class="plan-top">
+          <text class="plan-name">{{item.name}}</text>
+          <text class="badge {{item.status === 'completed' ? 'badge-success' : (item.status === 'paused' ? 'badge-warn' : '')}}">
+            {{item.statusLabel}}
+          </text>
+        </view>
+        <text wx:if="{{item.goal}}" class="plan-goal">{{item.goal}}</text>
+        <view class="plan-progress-row">
+          <text class="muted">任务进度 {{item.completedTasks}} / {{item.totalTasks}}</text>
+          <text class="plan-pct">{{item.progress}}%</text>
+        </view>
+        <view class="progress-track">
+          <view class="progress-fill" style="width: {{item.progress}}%;"></view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 手动新建计划弹窗 -->
+  <view wx:if="{{showCreateModal}}" class="modal-mask" catchtap="closeModals">
+      <view class="modal-sheet" catchtap="noop">
+        <view class="modal-header">
+          <text class="modal-title">新建学习计划</text>
+          <text class="modal-close" bindtap="closeModals">取消</text>
+        </view>
+        <view wx:if="{{modalError}}" class="alert-error">{{modalError}}</view>
+        <view class="field">
+          <text class="field-label">计划名称 *</text>
+          <input class="field-input" value="{{manualForm.name}}" placeholder="例如：高数期末冲刺" maxlength="120" data-form="manualForm" data-field="name" bindinput="onFormInput" />
+        </view>
+        <view class="field">
+          <text class="field-label">学习目标</text>
+          <textarea class="field-textarea" value="{{manualForm.goal}}" placeholder="例如：系统刷完 6 套真题，整理错题本" maxlength="500" data-form="manualForm" data-field="goal" bindinput="onFormInput" />
+        </view>
+        <view class="field">
+          <text class="field-label">首批任务（每行一项，选填）</text>
+          <textarea class="field-textarea" value="{{manualForm.initialTasks}}" placeholder="每行写一项任务，例如：梳理极限与导数知识点" maxlength="1000" cursor-spacing="20" data-form="manualForm" data-field="initialTasks" bindinput="onFormInput" />
+        </view>
+        <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onCreateManual">
+          {{submitting ? '创建中…' : '创建计划'}}
+        </button>
+      </view>
+    </view>
+
+    <!-- AI 生成计划弹窗 -->
+    <view wx:if="{{showAiModal}}" class="modal-mask" catchtap="closeModals">
+      <view class="modal-sheet" catchtap="noop">
+        <view class="modal-header">
+          <text class="modal-title">AI 智能生成计划</text>
+          <text class="modal-close" bindtap="closeModals">取消</text>
+        </view>
+        <view class="alert-info">
+          AI 会自动结合你在课表中的固定上课时间与当前未完成负担，生成可执行的 Markdown 任务清单。
+        </view>
+        <view wx:if="{{modalError}}" class="alert-error">{{modalError}}</view>
+        <view class="field">
+          <text class="field-label">计划名称 *</text>
+          <input class="field-input" value="{{aiForm.name}}" placeholder="例如：英语六级备考" maxlength="120" data-form="aiForm" data-field="name" bindinput="onFormInput" />
+        </view>
+        <view class="field">
+          <text class="field-label">学习目标 *</text>
+          <textarea class="field-textarea" value="{{aiForm.goal}}" placeholder="例如：4 周内提升听力与阅读速度，完成真题训练" maxlength="1000" data-form="aiForm" data-field="goal" bindinput="onFormInput" />
+        </view>
+        <view class="row-2">
+          <view class="field col">
+            <text class="field-label">计划周期（周）</text>
+            <input class="field-input" type="number" value="{{aiForm.weeks}}" placeholder="4" data-form="aiForm" data-field="weeks" bindinput="onFormInput" />
+          </view>
+          <view class="field col">
+            <text class="field-label">每日投入（小时）</text>
+            <input class="field-input" type="digit" value="{{aiForm.hoursPerDay}}" placeholder="1.5" data-form="aiForm" data-field="hoursPerDay" bindinput="onFormInput" />
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">补充说明（教材 / 弱项，选填）</text>
+          <input class="field-input" value="{{aiForm.notes}}" placeholder="选填" maxlength="500" data-form="aiForm" data-field="notes" bindinput="onFormInput" />
+        </view>
+        <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onGenerateAiPlan">
+          {{submitting ? 'AI 正在排期（约 10–30 秒）…' : '开始 AI 生成'}}
+        </button>
+      </view>
+    </view>
+
+  <theme-picker
+    visible="{{showThemePicker}}"
+    current="{{themeKey}}"
+    themes="{{themes}}"
+    theme-class="{{themeClass}}"
+    bind:select="onSelectTheme"
+    bind:close="closeThemePicker"
+  />
+</view>
