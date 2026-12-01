@@ -10,7 +10,7 @@
     <view class="ai-top anim-enter">
       <view class="ai-top-row">
         <view class="ai-head-left">
-          <text class="eyebrow">学习伙伴 · 已读取你的课表与计划</text>
+          <text class="eyebrow">学习伙伴 · 可直接帮你记待办、改计划与加课表</text>
           <text class="ai-conv-title">{{activeTitle}}</text>
         </view>
         <view class="ai-top-actions">
@@ -46,7 +46,7 @@
 
       <view wx:elif="{{!messages.length && !sending}}" class="welcome-box">
         <text class="welcome-title">今天想先推进哪件事？</text>
-        <text class="welcome-desc">我会结合你今天的课程、未完成任务与昨日专注记录给出可执行建议。</text>
+        <text class="welcome-desc">我会结合你的课表与计划给建议，也可以直接帮你添加待办、勾选任务或记录课程。</text>
 
         <view class="chip-grid">
           <view
@@ -85,6 +85,17 @@
                 <view class="thinking-shimmer" />
               </view>
               <view wx:else class="ai-blocks">
+                <view wx:if="{{item.actions && item.actions.length}}" class="agent-actions-box">
+                  <view
+                    wx:for="{{item.actions}}"
+                    wx:for-item="act"
+                    wx:key="index"
+                    class="agent-action-pill {{act.ok ? 'agent-action-pill--ok' : 'agent-action-pill--err'}}"
+                  >
+                    <text class="agent-action-mark">{{act.ok ? '✓' : '!'}}</text>
+                    <text class="agent-action-text">{{act.label}}</text>
+                  </view>
+                </view>
                 <view wx:for="{{item.blocks}}" wx:for-item="blk" wx:key="index" class="blk blk-{{blk.type}}">
                   <text wx:if="{{blk.type === 'task'}}" user-select>{{blk.done ? '☑ ' : '☐ '}}{{blk.text}}</text>
                   <text wx:elif="{{blk.type === 'bullet'}}" user-select>• {{blk.text}}</text>

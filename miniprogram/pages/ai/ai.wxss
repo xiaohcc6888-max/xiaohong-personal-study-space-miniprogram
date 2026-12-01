@@ -198,6 +198,47 @@
   gap: 10rpx;
 }
 
+.agent-actions-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  margin-bottom: 6rpx;
+}
+
+.agent-action-pill {
+  display: flex;
+  align-items: flex-start;
+  gap: 10rpx;
+  padding: 10rpx 16rpx;
+  border-radius: 14rpx;
+  font-size: 22rpx;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.agent-action-pill--ok {
+  background: var(--mp-success-bg);
+  color: var(--mp-success);
+  border: 2rpx solid var(--mp-accent-border);
+}
+
+.agent-action-pill--err {
+  background: var(--mp-danger-bg);
+  color: var(--mp-danger);
+  border: 2rpx solid var(--mp-danger);
+}
+
+.agent-action-mark {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.agent-action-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
 .blk-h1,
 .blk-h2 {
   font-size: 29rpx;

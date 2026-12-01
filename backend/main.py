@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 
 from cache import cache
 from database import Session, db, now, tables, wire
+import agent_tools
 
 app = FastAPI(title="个人学习空间 · FastAPI", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url="/api/redoc")
 COOKIE = "better-auth.session_token"
@@ -399,21 +400,33 @@ def study_snapshot(session,uid,include_week=False):
         lines.append("计划："+"；".join(summaries))
     else:
         lines.append("计划：暂无")
+    todos_list=user_rows(session,"Todo",uid,["createdAt"])
+    pending_todos=[t["title"] for t in todos_list if not t.get("completed")][:10]
+    done_todos=[t["title"] for t in todos_list if t.get("completed")][:5]
+    todo_summary="；".join(pending_todos) if pending_todos else "暂无未完成待办"
+    if done_todos:
+        todo_summary+="（已完成："+"、".join(done_todos)+"）"
+    lines.append("今日待办："+todo_summary)
     lines.append(f"今天已完成 {finished_between(midnight,next_midnight)} 项，专注 {focus_between(midnight,next_midnight)} 分钟；昨天完成 {finished_between(yesterday_midnight,midnight)} 项，专注 {focus_between(yesterday_midnight,midnight)} 分钟。")
     return "\n".join(lines)
 
 
-def ai_system_prompt(kind,snapshot,document=""):
+def ai_system_prompt(kind,snapshot,document="",enable_agent=False,fallback_agent=False):
+    action_rule=(
+        agent_tools.build_agent_prompt_extension(fallback_mode=fallback_agent)
+        if enable_agent
+        else "不要声称已经修改文件、保存计划或写入数据库；你只能给出建议和可复制的 Markdown。"
+    )
     common=(
         "你是个人学习空间里的学习助手。用中文回答，内容具体、简洁、可执行。"
-        "先读取下面的当前时间、今天和明天课程、未完成任务、计划与专注记录，再回答。"
+        "先读取下面的当前时间、今天和明天课程、今日待办、未完成任务、计划与专注记录，再回答。"
         "如果现在是 18:00 之后，今天白天和课程已经结束：不要再安排今天的课，优先安排今晚能收尾的小任务，并把重点放到明天。"
         "用户问“明天”“周四”或“接下来”时，必须使用下面给出的明天日期、星期和课程；没有记录就明确说没有课程记录，不要回答不知道。"
         "需要日期时只用上下文给出的今天/明天；其他日期用星期或相对天数表示，不要自行推算具体日历日期。"
         "安排任务时避开已有课程，不要把任务放到已经过去的时段；信息不足时写明假设。"
         "不要编造课表、考试日期、截止日期或用户没有提供的信息。"
         "不要假装能够联网；如果需要外部信息，明确说明需要搜索服务。"
-        "不要声称已经修改文件、保存计划或写入数据库；你只能给出建议和可复制的 Markdown。"
+        + action_rule
     )
     if kind=="plan":
         role=(
@@ -966,8 +979,9 @@ def ai_chat(data: AiChatInput,auth=Depends(current),session=Depends(db)):
     context = data.studioContext or {}
     kind = str(context.get("kind") or "").strip().lower()
     document = str(context.get("document") or "")[:20000]
+    enable_agent = bool(context.get("enableAgent"))
     snapshot = study_snapshot(session, user_id, include_week=True)
-    system = ai_system_prompt(kind, snapshot, document)
+    system = ai_system_prompt(kind, snapshot, document, enable_agent=enable_agent)
     prompt_messages = [{"role": "system", "content": system}] + [
         {"role": m.role, "content": m.content} for m in messages[-8:]
     ]
@@ -981,6 +995,112 @@ def ai_chat(data: AiChatInput,auth=Depends(current),session=Depends(db)):
         conversation_id = conversation["id"]
 
     base, model, key = ai_settings()
+    if enable_agent:
+        agent_helpers = {
+            "create": create,
+            "change": change,
+            "user_rows": user_rows,
+            "record": record,
+            "sync_tasks": sync_tasks,
+            "plan_hash": plan_hash,
+            "now": now,
+            "cache": cache,
+        }
+        headers_out = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+        client = httpx.Client(timeout=httpx.Timeout(120.0, connect=15.0))
+        try:
+            def raise_upstream_error(resp):
+                if resp.status_code == 401:
+                    raise HTTPException(503, "AI 密钥无效或已失效")
+                if resp.status_code == 429:
+                    raise HTTPException(429, "AI 请求过于频繁，请稍后重试")
+                if resp.status_code >= 400:
+                    raise HTTPException(502, f"AI 服务返回错误（{resp.status_code}）")
+
+            def post_chat(body):
+                try:
+                    return client.post(base + "/chat/completions", headers=headers_out, json=body)
+                except httpx.TimeoutException:
+                    raise HTTPException(504, "AI 响应超时，请稍后重试")
+                except httpx.HTTPError:
+                    raise HTTPException(502, "AI 服务连接失败，请检查 API 地址")
+
+            first_payload = {
+                "model": model,
+                "messages": prompt_messages,
+                "temperature": 0.4,
+                "max_tokens": 1600,
+                "stream": False,
+                "tools": agent_tools.TOOL_DEFINITIONS,
+                "tool_choice": "auto",
+            }
+            resp1 = post_chat(first_payload)
+            executed_actions = []
+            answer = ""
+
+            if resp1.status_code in (400, 422):
+                fallback_system = ai_system_prompt(kind, snapshot, document, enable_agent=True, fallback_agent=True)
+                fallback_messages = [{"role": "system", "content": fallback_system}] + prompt_messages[1:]
+                resp_fb = post_chat({"model": model, "messages": fallback_messages, "temperature": 0.4, "max_tokens": 1600, "stream": False})
+                raise_upstream_error(resp_fb)
+                raw_content = ((resp_fb.json().get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                clean_text, parsed_calls = agent_tools.extract_fallback_actions(raw_content)
+                for call in parsed_calls[: agent_tools.MAX_ACTIONS_PER_TURN]:
+                    executed_actions.append(agent_tools.execute_agent_tool(session, user_id, call["tool"], call.get("args"), agent_helpers))
+                answer = clean_text
+                if not answer and executed_actions:
+                    answer = "\n".join(f"- {a['label']}" for a in executed_actions)
+            else:
+                raise_upstream_error(resp1)
+                msg1 = ((resp1.json().get("choices") or [{}])[0].get("message") or {})
+                tool_calls = msg1.get("tool_calls") or []
+                if tool_calls:
+                    tool_result_msgs = []
+                    for tc in tool_calls[: agent_tools.MAX_ACTIONS_PER_TURN]:
+                        fn = tc.get("function") or {}
+                        res_obj = agent_tools.execute_agent_tool(session, user_id, fn.get("name"), fn.get("arguments"), agent_helpers)
+                        executed_actions.append(res_obj)
+                        tool_result_msgs.append({
+                            "role": "tool",
+                            "tool_call_id": tc.get("id") or f"call_{len(tool_result_msgs)}",
+                            "content": json.dumps(res_obj, ensure_ascii=False),
+                        })
+                    followup_messages = prompt_messages + [msg1] + tool_result_msgs
+                    try:
+                        resp2 = post_chat({"model": model, "messages": followup_messages, "temperature": 0.5, "max_tokens": 1400, "stream": False})
+                        if resp2.status_code < 400:
+                            answer = (((resp2.json().get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+                    except HTTPException:
+                        answer = ""
+                    if not answer:
+                        answer = "已为你处理完成：\n" + "\n".join(f"- {a['label']}" for a in executed_actions)
+                else:
+                    raw_content = str(msg1.get("content") or "").strip()
+                    clean_text, parsed_calls = agent_tools.extract_fallback_actions(raw_content)
+                    for call in parsed_calls[: agent_tools.MAX_ACTIONS_PER_TURN]:
+                        executed_actions.append(agent_tools.execute_agent_tool(session, user_id, call["tool"], call.get("args"), agent_helpers))
+                    answer = clean_text or ("已为你处理完成：\n" + "\n".join(f"- {a['label']}" for a in executed_actions) if executed_actions else "")
+
+            answer = answer or "AI 暂时没有返回内容，请再试一次。"
+        finally:
+            client.close()
+
+        to_save = messages if new_conversation else [messages[-1]]
+        for message in to_save:
+            create(session, "ConversationMessage", {"conversationId": conversation_id, "role": message.role, "content": message.content})
+        create(session, "ConversationMessage", {"conversationId": conversation_id, "role": "assistant", "content": answer})
+        change(session, "Conversation", conversation_id, {})
+        session.commit()
+
+        resp_headers = {
+            "X-Conversation-Id": conversation_id,
+            "Access-Control-Expose-Headers": "X-Conversation-Id, X-Agent-Actions",
+        }
+        encoded_actions = agent_tools.encode_actions_header(executed_actions)
+        if encoded_actions:
+            resp_headers["X-Agent-Actions"] = encoded_actions
+        return Response(content=answer, media_type="text/plain; charset=utf-8", headers=resp_headers)
+
     payload = {"model": model, "messages": prompt_messages, "temperature": 0.6, "max_tokens": 1600, "stream": True}
     client = httpx.Client(timeout=httpx.Timeout(120.0, connect=15.0))
     try:
