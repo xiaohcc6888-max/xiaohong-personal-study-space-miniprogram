@@ -1,0 +1,131 @@
+<view class="theme-root {{themeClass}}" bindtap="onBgTap" bindtouchmove="onBgTouchMove">
+  <view class="theme-bg-layer">
+    <image class="theme-bg-img" mode="aspectFill" src="{{themeImage}}" />
+    <view class="theme-bg-scrim" />
+    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !entering}}" lightweight="{{true}}" />
+  </view>
+
+  <view class="cover-shell">
+    <!-- 顶部品牌栏：杭师大校徽 + 6 套主题切换 -->
+    <view class="cover-header anim-enter">
+      <view class="brand-row">
+        <view class="crest-ring">
+          <image class="crest-img" mode="aspectFill" src="/assets/campus/hznu-crest.jpg" />
+        </view>
+        <view class="brand-copy">
+          <text class="school-cn">杭州师范大学</text>
+          <text class="school-en">Hangzhou Normal University</text>
+        </view>
+      </view>
+
+      <view class="theme-pill" hover-class="tap-bounce" catchtap="openThemePicker">
+        <image class="theme-pill-thumb" mode="aspectFill" src="{{themeImage}}" />
+        <view class="theme-pill-chevron" />
+      </view>
+    </view>
+
+    <!-- 杭师大校园实时时钟卡片（3 种表盘风格） -->
+    <view class="card clock-card anim-enter stagger-1">
+      <view class="clock-dial-col">
+        <view wx:if="{{clockMode === 'crest'}}" class="dial-classic">
+          <image class="dial-crest-bg" mode="aspectFill" src="/assets/campus/hznu-crest.jpg" />
+          <view class="hand-wrap" style="transform: rotate({{hourDeg}}deg);">
+            <view class="hand-hour" />
+          </view>
+          <view class="hand-wrap" style="transform: rotate({{minDeg}}deg);">
+            <view class="hand-min" />
+          </view>
+          <view class="hand-wrap" style="transform: rotate({{secDeg}}deg);">
+            <view class="hand-sec" />
+          </view>
+          <view class="dial-center-dot" />
+        </view>
+
+        <view wx:elif="{{clockMode === 'orbital'}}" class="dial-orbital">
+          <view class="orbit-ring-inner" />
+          <view class="orbit-spin" style="transform: rotate({{secDeg}}deg);">
+            <view class="orbit-planet" />
+          </view>
+          <view class="orbit-core" />
+        </view>
+
+        <view wx:else class="dial-minimal">
+          <image class="minimal-crest" mode="aspectFill" src="/assets/campus/hznu-crest.jpg" />
+        </view>
+      </view>
+
+      <view class="clock-info-col">
+        <view class="clock-head-row">
+          <view class="period-tag">
+            <view class="period-dot" />
+            <text class="period-text">杭师大校园时钟 · {{effectivePeriodLabel}}</text>
+          </view>
+        </view>
+        <text class="clock-digits">{{clockText}}</text>
+        <view class="clock-foot-row">
+          <text class="clock-date">{{dateText}}</text>
+          <view class="dial-modes">
+            <view
+              wx:for="{{clockModes}}"
+              wx:key="key"
+              class="dial-mode-pill {{clockMode === item.key ? 'dial-mode-pill--active' : ''}}"
+              data-mode="{{item.key}}"
+              bindtap="selectClockMode"
+            >
+              {{item.label}}
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 主标题与进入学习空间 CTA -->
+    <view class="hero-block anim-enter stagger-2">
+      <text class="hero-title">我的学习空间</text>
+      <text class="hero-subtitle">以杭州师范大学行政楼为起点，进入你的课表、计划、专注与 AI 空间。</text>
+      <button class="btn-primary cover-cta" hover-class="tap-bounce" disabled="{{entering}}" catchtap="enterSpace">
+        <text>{{entering ? '正在进入…' : (loggedIn ? '继续进入学习空间' : '进入学习空间')}}</text>
+        <text class="cta-arrow">↗</text>
+      </button>
+    </view>
+
+    <!-- 杭师大行政楼原生 3D 交互模型 + 四时天光切换 -->
+    <view class="building-wrap">
+      <campus-building-3d
+        id="campus3d"
+        theme-key="{{themeKey}}"
+        period="{{effectivePeriod}}"
+        active="{{pageActive && !entering}}"
+        masked="{{showThemePicker || entering}}"
+      />
+
+      <view class="lighting-bar">
+        <view
+          wx:for="{{lightingOptions}}"
+          wx:key="key"
+          class="light-pill {{lightingOverride === item.key ? 'light-pill--active' : ''}}"
+          hover-class="tap-bounce"
+          data-key="{{item.key}}"
+          bindtap="selectLighting"
+        >
+          {{item.label}}
+        </view>
+      </view>
+    </view>
+
+    <!-- 校训页脚 -->
+    <view class="cover-footer">
+      <text class="motto-text">勤慎诚恕  ·  博雅精进</text>
+      <text class="motto-sub">个人学习空间小程序</text>
+    </view>
+  </view>
+
+  <theme-picker
+    visible="{{showThemePicker}}"
+    current="{{themeKey}}"
+    themes="{{themes}}"
+    theme-class="{{themeClass}}"
+    bind:select="onSelectTheme"
+    bind:close="closeThemePicker"
+  />
+</view>

@@ -1,0 +1,108 @@
+<view class="theme-root {{themeClass}}" bindtap="onBgTap" bindtouchmove="onBgTouchMove">
+  <view class="theme-bg-layer">
+    <image class="theme-bg-img" mode="aspectFill" src="{{themeImage}}" />
+    <view class="theme-bg-scrim" />
+    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker}}" />
+  </view>
+
+  <view class="auth-page">
+    <view class="auth-topbar anim-enter">
+      <text class="back-cover-link" bindtap="backToCover">← 杭师大封面</text>
+      <view class="theme-pill" hover-class="tap-bounce" catchtap="openThemePicker">
+        <image class="theme-pill-thumb" mode="aspectFill" src="{{themeImage}}" />
+        <view class="theme-pill-chevron" />
+      </view>
+    </view>
+
+    <view class="auth-main">
+      <view class="auth-hero anim-enter stagger-1">
+        <view class="brand-badge">杭师大 · 个人学习空间</view>
+        <text class="hero-title">{{mode === 'login' ? '继续你的学习节奏' : '创建学习空间账号'}}</text>
+        <text class="hero-desc">
+          {{mode === 'login' ? '与网页端共用同一账号、课表、计划、番茄专注与 AI 对话记录。' : '仅需用户名与 8 位以上密码，注册后立即同步到云端空间。'}}
+        </text>
+      </view>
+
+      <view class="card auth-card anim-enter stagger-2">
+        <view class="seg-track mode-seg">
+          <view class="seg-inner">
+            <view
+              class="seg-slider auth-mode-slider"
+              style="transform: translate3d({{mode === 'login' ? 0 : 100}}%, 0, 0);"
+            />
+            <view
+              class="seg-item {{mode === 'login' ? 'seg-item--active' : ''}}"
+              data-mode="login"
+              bindtap="switchMode"
+            >
+              账号登录
+            </view>
+            <view
+              class="seg-item {{mode === 'register' ? 'seg-item--active' : ''}}"
+              data-mode="register"
+              bindtap="switchMode"
+            >
+              创建账号
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{errorMsg}}" class="alert-error">{{errorMsg}}</view>
+
+        <view class="field">
+          <text class="field-label">用户名</text>
+          <input
+            class="field-input"
+            value="{{username}}"
+            placeholder="例如：晓红"
+            maxlength="30"
+            confirm-type="next"
+            bindinput="onUsernameInput"
+          />
+        </view>
+
+        <view class="field">
+          <text class="field-label">密码</text>
+          <view class="pwd-wrap">
+            <input
+              class="field-input pwd-input"
+              password="{{!showPassword}}"
+              value="{{password}}"
+              placeholder="至少 8 位"
+              maxlength="128"
+              confirm-type="done"
+              bindinput="onPasswordInput"
+              bindconfirm="onSubmit"
+            />
+            <view class="pwd-toggle" bindtap="togglePassword">
+              {{showPassword ? '隐藏' : '显示'}}
+            </view>
+          </view>
+        </view>
+
+        <button
+          class="btn-primary submit-btn"
+          hover-class="tap-bounce"
+          loading="{{loading}}"
+          disabled="{{loading}}"
+          catchtap="onSubmit"
+        >
+          {{loading ? (mode === 'login' ? '正在进入…' : '正在创建…') : (mode === 'login' ? '进入学习空间' : '创建账号并进入')}}
+        </button>
+      </view>
+    </view>
+
+    <view class="auth-foot anim-enter stagger-3">
+      <text class="auth-motto">勤慎诚恕  ·  博雅精进</text>
+    </view>
+  </view>
+
+  <theme-picker
+    visible="{{showThemePicker}}"
+    current="{{themeKey}}"
+    themes="{{themes}}"
+    theme-class="{{themeClass}}"
+    bind:select="onSelectTheme"
+    bind:close="closeThemePicker"
+  />
+</view>

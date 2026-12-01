@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "杭师大 · 我的学习空间",
+  "usingComponents": {
+    "theme-picker": "/components/theme-picker/theme-picker"
+  }
+}

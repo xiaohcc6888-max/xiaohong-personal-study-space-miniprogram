@@ -1,0 +1,378 @@
+.cover-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));
+}
+
+.cover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  min-width: 0;
+}
+
+.crest-ring {
+  width: 78rpx;
+  height: 78rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  padding: 5rpx;
+  box-shadow: 0 10rpx 24rpx -12rpx rgba(10, 26, 44, 0.28);
+  flex-shrink: 0;
+}
+
+.crest-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.brand-copy {
+  min-width: 0;
+}
+
+.school-cn {
+  display: block;
+  font-family: "STKaiti", "KaiTi", "Songti SC", serif;
+  font-size: 36rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+  letter-spacing: 3rpx;
+  line-height: 1.25;
+}
+
+.school-en {
+  display: block;
+  margin-top: 2rpx;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19rpx;
+  color: var(--mp-muted);
+  letter-spacing: 0.5rpx;
+}
+
+/* 校园实时时钟卡片 */
+.clock-card {
+  margin-top: 18rpx;
+  margin-bottom: 16rpx;
+  padding: 20rpx 22rpx;
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+}
+
+.clock-dial-col {
+  flex-shrink: 0;
+}
+
+.dial-classic {
+  position: relative;
+  width: 108rpx;
+  height: 108rpx;
+  border-radius: 50%;
+  border: 3rpx solid var(--mp-accent-border);
+  background: var(--mp-soft-bg);
+  overflow: hidden;
+}
+
+.dial-crest-bg {
+  position: absolute;
+  left: 16rpx;
+  top: 16rpx;
+  width: 70rpx;
+  height: 70rpx;
+  border-radius: 50%;
+  opacity: 0.2;
+}
+
+.hand-wrap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hand-hour {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 5rpx;
+  height: 26rpx;
+  margin-left: -2.5rpx;
+  border-radius: 4rpx;
+  background: var(--mp-ink);
+}
+
+.hand-min {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 3.5rpx;
+  height: 36rpx;
+  margin-left: -1.75rpx;
+  border-radius: 4rpx;
+  background: var(--mp-ink);
+  opacity: 0.85;
+}
+
+.hand-sec {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 2rpx;
+  height: 40rpx;
+  margin-left: -1rpx;
+  border-radius: 2rpx;
+  background: var(--mp-accent);
+}
+
+.dial-center-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10rpx;
+  height: 10rpx;
+  margin-left: -5rpx;
+  margin-top: -5rpx;
+  border-radius: 50%;
+  background: var(--mp-accent);
+}
+
+.dial-orbital {
+  position: relative;
+  width: 108rpx;
+  height: 108rpx;
+  border-radius: 50%;
+  border: 2rpx solid var(--mp-accent-border);
+  background: var(--mp-soft-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.orbit-ring-inner {
+  width: 66rpx;
+  height: 66rpx;
+  border-radius: 50%;
+  border: 2rpx dashed var(--mp-accent-border);
+}
+
+.orbit-spin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.orbit-planet {
+  position: absolute;
+  left: 50%;
+  top: 8rpx;
+  width: 12rpx;
+  height: 12rpx;
+  margin-left: -6rpx;
+  border-radius: 50%;
+  background: var(--mp-accent);
+}
+
+.orbit-core {
+  position: absolute;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: var(--mp-accent);
+}
+
+.dial-minimal {
+  width: 108rpx;
+  height: 108rpx;
+  border-radius: 50%;
+  padding: 6rpx;
+  background: rgba(255, 255, 255, 0.9);
+  border: 2rpx solid var(--mp-accent-border);
+}
+
+.minimal-crest {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.clock-info-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.period-tag {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.period-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--mp-accent);
+  flex-shrink: 0;
+}
+
+.period-text {
+  font-size: 21rpx;
+  color: var(--mp-muted);
+  font-weight: 600;
+}
+
+.clock-digits {
+  display: block;
+  margin-top: 4rpx;
+  font-size: 46rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.clock-foot-row {
+  margin-top: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10rpx;
+}
+
+.clock-date {
+  font-size: 21rpx;
+  color: var(--mp-muted);
+}
+
+.dial-modes {
+  display: inline-flex;
+  background: var(--mp-ghost-bg);
+  border-radius: 999rpx;
+  padding: 4rpx;
+  gap: 4rpx;
+}
+
+.dial-mode-pill {
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  font-weight: 600;
+  color: var(--mp-muted);
+  transition: background 0.28s ease, color 0.24s ease;
+}
+
+.dial-mode-pill--active {
+  background: var(--mp-accent);
+  color: var(--mp-on-accent);
+}
+
+/* 主标题与主按钮 */
+.hero-block {
+  margin: 8rpx 0 18rpx;
+}
+
+.hero-title {
+  display: block;
+  font-family: "Songti SC", "STSong", SimSun, serif;
+  font-size: 54rpx;
+  font-weight: 500;
+  color: var(--mp-ink);
+  letter-spacing: 3rpx;
+  line-height: 1.2;
+}
+
+.theme-dark .hero-title {
+  text-shadow: 0 4rpx 24rpx rgba(4, 10, 22, 0.45);
+}
+
+.hero-subtitle {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: var(--mp-muted);
+  line-height: 1.55;
+}
+
+.cover-cta,
+button.cover-cta:not([size='mini']) {
+  margin-top: 20rpx;
+  height: 86rpx;
+  border-radius: 24rpx;
+  justify-content: space-between;
+  padding: 0 32rpx;
+  font-size: 30rpx;
+}
+
+.cta-arrow {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+/* 杭师大行政楼 3D 展示与时段天光控制 */
+.building-wrap {
+  margin-bottom: 18rpx;
+}
+
+.lighting-bar {
+  margin-top: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6rpx;
+  padding: 6rpx;
+  border-radius: 999rpx;
+  background: var(--mp-card-bg);
+  border: 2rpx solid var(--mp-card-border);
+}
+
+.light-pill {
+  flex: 1;
+  text-align: center;
+  padding: 10rpx 0;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--mp-muted);
+  transition: background 0.28s ease, color 0.24s ease;
+}
+
+.light-pill--active {
+  background: var(--mp-accent);
+  color: var(--mp-on-accent);
+}
+
+.cover-footer {
+  padding: 14rpx 24rpx;
+  border-radius: 999rpx;
+  background: var(--mp-card-bg);
+  border: 2rpx solid var(--mp-card-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.motto-text {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--mp-ink);
+  letter-spacing: 3rpx;
+}
+
+.motto-sub {
+  font-size: 21rpx;
+  color: var(--mp-muted);
+}
