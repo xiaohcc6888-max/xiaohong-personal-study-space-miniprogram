@@ -1,0 +1,186 @@
+<view class="theme-root {{themeClass}} ai-root" bindtap="onBgTap" bindtouchmove="onBgTouchMove">
+  <view class="theme-bg-layer">
+    <image class="theme-bg-img" mode="aspectFill" src="{{themeImage}}" />
+    <view class="theme-bg-scrim" />
+    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !showHistory}}" />
+  </view>
+
+  <view class="ai-page {{pageReady ? 'page-shell--show' : 'page-shell--hidden'}}">
+    <!-- 顶部上下文栏与会话控制 -->
+    <view class="ai-top anim-enter">
+      <view class="ai-top-row">
+        <view class="ai-head-left">
+          <text class="eyebrow">学习伙伴 · 已读取你的课表与计划</text>
+          <text class="ai-conv-title">{{activeTitle}}</text>
+        </view>
+        <view class="ai-top-actions">
+          <view class="theme-pill" hover-class="tap-bounce" catchtap="openThemePicker">
+            <image class="theme-pill-thumb" mode="aspectFill" src="{{themeImage}}" />
+            <view class="theme-pill-chevron" />
+          </view>
+          <button class="btn-ghost" hover-class="tap-bounce" bindtap="openHistory">历史({{conversations.length}})</button>
+          <button class="btn-ghost" hover-class="tap-bounce" bindtap="startNewChat">新对话</button>
+        </view>
+      </view>
+
+      <view wx:if="{{context && context.today}}" class="ctx-pills">
+        <text class="ctx-pill">今日课程 {{context.today.courses.length}} 门</text>
+        <text class="ctx-pill">待办 {{context.today.pendingCount}} 项</text>
+        <text class="ctx-pill">今日专注 {{context.today.focusMinutes}} 分</text>
+      </view>
+    </view>
+
+    <!-- 消息滚动区域 -->
+    <scroll-view
+      scroll-y
+      class="chat-scroll"
+      scroll-into-view="{{scrollAnchor}}"
+      scroll-with-animation
+    >
+      <view wx:if="{{errorMsg}}" class="alert-error alert-error--row">
+        <text class="alert-error-text">{{errorMsg}}</text>
+        <text class="retry-inline" bindtap="retryLoadInitial">点击重试</text>
+      </view>
+
+      <calm-loader wx:if="{{loadingMessages && !messages.length}}" variant="ai" compact="{{true}}" subtitle="正在读取历史对话…" />
+
+      <view wx:elif="{{!messages.length && !sending}}" class="welcome-box">
+        <text class="welcome-title">今天想先推进哪件事？</text>
+        <text class="welcome-desc">我会结合你今天的课程、未完成任务与昨日专注记录给出可执行建议。</text>
+
+        <view class="chip-grid">
+          <view
+            wx:for="{{suggestions}}"
+            wx:key="*this"
+            class="suggest-chip"
+            data-text="{{item}}"
+            bindtap="onTapSuggestion"
+          >
+            {{item}}
+          </view>
+        </view>
+      </view>
+
+      <view wx:else class="msg-list">
+        <view
+          wx:for="{{messages}}"
+          wx:key="id"
+          id="msg-{{item.id}}"
+          class="msg-wrap {{item.role === 'user' ? 'msg-wrap--user' : 'msg-wrap--ai'}}"
+        >
+          <view class="msg-bubble msg-bubble--enter {{item.role === 'user' ? 'msg-bubble--user' : 'msg-bubble--ai'}}">
+            <block wx:if="{{item.role === 'user'}}">
+              <text user-select>{{item.content}}</text>
+            </block>
+            <block wx:else>
+              <view wx:if="{{item.pending}}" class="thinking-wrap">
+                <view class="thinking">
+                  <view class="thinking-dots">
+                    <view class="thinking-dot dot-0" />
+                    <view class="thinking-dot dot-1" />
+                    <view class="thinking-dot dot-2" />
+                  </view>
+                  <text>正在结合课表与计划思考回复…</text>
+                </view>
+                <view class="thinking-shimmer" />
+              </view>
+              <view wx:else class="ai-blocks">
+                <view wx:for="{{item.blocks}}" wx:for-item="blk" wx:key="index" class="blk blk-{{blk.type}}">
+                  <text wx:if="{{blk.type === 'task'}}" user-select>{{blk.done ? '☑ ' : '☐ '}}{{blk.text}}</text>
+                  <text wx:elif="{{blk.type === 'bullet'}}" user-select>• {{blk.text}}</text>
+                  <text wx:elif="{{blk.type === 'ordered'}}" user-select>{{blk.index}}. {{blk.text}}</text>
+                  <text wx:else user-select>{{blk.text}}</text>
+                </view>
+                <view class="bubble-foot">
+                  <text class="copy-link" data-text="{{item.content}}" bindtap="copyText">复制内容</text>
+                </view>
+              </view>
+            </block>
+          </view>
+        </view>
+        <view id="msg-bottom" style="height: 24rpx;"></view>
+      </view>
+    </scroll-view>
+
+    <!-- 底部快捷芯片 + 输入栏 -->
+    <view class="composer">
+      <scroll-view wx:if="{{messages.length}}" scroll-x class="mini-chips-scroll">
+        <view class="mini-chips">
+          <view
+            wx:for="{{suggestions}}"
+            wx:key="*this"
+            class="mini-chip"
+            data-text="{{item}}"
+            bindtap="onTapSuggestion"
+          >
+            {{item}}
+          </view>
+        </view>
+      </scroll-view>
+
+      <view class="input-row">
+        <input
+          class="field-input chat-input"
+          value="{{inputText}}"
+          placeholder="问问今晚怎么安排、复习重点或题目…"
+          maxlength="2000"
+          cursor-spacing="16"
+          confirm-type="send"
+          disabled="{{sending}}"
+          bindinput="onInput"
+          bindconfirm="onSend"
+        />
+        <button
+          class="btn-primary send-btn {{inputText ? 'send-btn--ready' : ''}} {{sending ? 'send-btn--sending' : ''}}"
+          disabled="{{sending}}"
+          hover-class="tap-bounce"
+          bindtap="onSend"
+        >
+          <view class="send-btn-inner">
+            <view class="send-icon-slot">
+              <view class="send-plane" />
+              <view class="send-spinner" />
+            </view>
+            <text class="send-label">{{sending ? '思考中' : '发送'}}</text>
+          </view>
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 历史会话抽屉 -->
+  <view wx:if="{{showHistory}}" class="modal-mask" catchtap="closeHistory">
+      <view class="modal-sheet" catchtap="noop">
+        <view class="modal-header">
+          <text class="modal-title">历史对话</text>
+          <text class="modal-close" bindtap="closeHistory">关闭</text>
+        </view>
+
+        <view wx:if="{{!conversations.length}}" class="empty-box">
+          <text class="empty-desc">暂无历史对话记录</text>
+        </view>
+
+        <view wx:else class="conv-list">
+          <view
+            wx:for="{{conversations}}"
+            wx:key="id"
+            class="conv-item {{item.id === conversationId ? 'conv-item--active' : ''}}"
+          >
+            <view class="conv-main" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="selectConversation">
+              <text class="conv-name">{{item.title || '新对话'}}</text>
+            </view>
+            <text class="conv-del" data-id="{{item.id}}" bindtap="deleteConversation">删除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+  <theme-picker
+    visible="{{showThemePicker}}"
+    current="{{themeKey}}"
+    themes="{{themes}}"
+    theme-class="{{themeClass}}"
+    bind:select="onSelectTheme"
+    bind:close="closeThemePicker"
+  />
+</view>
