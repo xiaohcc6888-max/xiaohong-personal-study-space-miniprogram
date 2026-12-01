@@ -1,0 +1,848 @@
+page {
+  min-height: 100%;
+  background: #d8ecf4;
+  color: #13384f;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+view,
+text,
+input,
+textarea,
+button,
+scroll-view {
+  box-sizing: border-box;
+}
+
+/* 覆盖微信 style:v2 默认 button:not([size='mini']) { width: 184px; margin: 0 auto; padding: 8px 24px } */
+button,
+button:not([size='mini']) {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  line-height: inherit;
+  font-weight: inherit;
+  font-size: inherit;
+}
+
+/* ── 六大主题 CSS 变量体系（默认：海洋蓝） ── */
+.theme-root {
+  --mp-base: #d8ecf4;
+  --mp-ink: #13384f;
+  --mp-muted: #4b6d83;
+  --mp-accent: #0f6896;
+  --mp-accent-2: #2488bb;
+  --mp-on-accent: #ffffff;
+  --mp-accent-soft: rgba(15, 104, 150, 0.12);
+  --mp-accent-border: rgba(15, 104, 150, 0.24);
+  --mp-card-bg: rgba(247, 252, 255, 0.86);
+  --mp-card-border: rgba(19, 56, 79, 0.11);
+  --mp-soft-bg: rgba(239, 248, 253, 0.78);
+  --mp-soft-border: rgba(19, 56, 79, 0.1);
+  --mp-input-bg: rgba(255, 255, 255, 0.92);
+  --mp-input-border: rgba(19, 56, 79, 0.16);
+  --mp-sheet-bg: #f4fafe;
+  --mp-ghost-bg: rgba(19, 56, 79, 0.08);
+  --mp-ghost-ink: #1d4963;
+  --mp-track: rgba(19, 56, 79, 0.11);
+  --mp-scrim: linear-gradient(180deg, rgba(235, 247, 252, 0.22) 0%, rgba(220, 240, 248, 0.1) 46%, rgba(12, 62, 82, 0.14) 100%);
+  --mp-fx: radial-gradient(ellipse 68% 42% at 28% 12%, rgba(255, 255, 255, 0.22), transparent 68%), radial-gradient(ellipse 52% 38% at 78% 82%, rgba(92, 186, 206, 0.14), transparent 72%);
+  --mp-title-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mp-shadow: 0 16rpx 40rpx -20rpx rgba(13, 52, 76, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --mp-danger: #cf3a47;
+  --mp-danger-bg: rgba(207, 58, 71, 0.11);
+  --mp-danger-border: rgba(207, 58, 71, 0.26);
+  --mp-success: #1b8a5a;
+  --mp-success-bg: rgba(27, 138, 90, 0.13);
+  --mp-warn: #a66208;
+  --mp-warn-bg: rgba(184, 115, 20, 0.14);
+
+  position: relative;
+  min-height: 100vh;
+  background: var(--mp-base);
+  color: var(--mp-ink);
+}
+
+.theme-books {
+  --mp-base: #e7dbc9;
+  --mp-ink: #352922;
+  --mp-muted: #695649;
+  --mp-accent: #8c533c;
+  --mp-accent-2: #ad6c51;
+  --mp-on-accent: #fffaf5;
+  --mp-accent-soft: rgba(140, 83, 60, 0.12);
+  --mp-accent-border: rgba(140, 83, 60, 0.24);
+  --mp-card-bg: rgba(253, 249, 242, 0.88);
+  --mp-card-border: rgba(53, 41, 34, 0.12);
+  --mp-soft-bg: rgba(248, 241, 230, 0.82);
+  --mp-soft-border: rgba(53, 41, 34, 0.1);
+  --mp-input-bg: rgba(255, 253, 249, 0.94);
+  --mp-input-border: rgba(53, 41, 34, 0.16);
+  --mp-sheet-bg: #fcf7ef;
+  --mp-ghost-bg: rgba(53, 41, 34, 0.07);
+  --mp-ghost-ink: #4d3b31;
+  --mp-track: rgba(53, 41, 34, 0.11);
+  --mp-scrim: linear-gradient(180deg, rgba(253, 248, 240, 0.18) 0%, rgba(249, 242, 231, 0.12) 55%, rgba(92, 64, 42, 0.08) 100%);
+  --mp-fx: linear-gradient(122deg, rgba(255, 248, 232, 0.26) 0%, rgba(255, 241, 214, 0.08) 38%, transparent 66%), radial-gradient(circle at 18% 14%, rgba(255, 251, 240, 0.26), transparent 46%);
+  --mp-title-font: Georgia, "Songti SC", "STSong", SimSun, serif;
+  --mp-shadow: 0 16rpx 38rpx -16rpx rgba(74, 52, 36, 0.22), inset 0 1px 0 rgba(255, 253, 248, 0.72);
+}
+
+.theme-stars {
+  --mp-base: #091022;
+  --mp-ink: #eef2fb;
+  --mp-muted: #a9b6d0;
+  --mp-accent: #dce997;
+  --mp-accent-2: #b9cf66;
+  --mp-on-accent: #16200b;
+  --mp-accent-soft: rgba(220, 233, 151, 0.15);
+  --mp-accent-border: rgba(220, 233, 151, 0.34);
+  --mp-card-bg: rgba(16, 26, 49, 0.82);
+  --mp-card-border: rgba(238, 242, 251, 0.14);
+  --mp-soft-bg: rgba(24, 37, 68, 0.78);
+  --mp-soft-border: rgba(238, 242, 251, 0.12);
+  --mp-input-bg: rgba(10, 17, 34, 0.82);
+  --mp-input-border: rgba(238, 242, 251, 0.18);
+  --mp-sheet-bg: #111b33;
+  --mp-ghost-bg: rgba(238, 242, 251, 0.1);
+  --mp-ghost-ink: #dce4f5;
+  --mp-track: rgba(238, 242, 251, 0.14);
+  --mp-scrim: linear-gradient(180deg, rgba(7, 13, 28, 0.24) 0%, rgba(9, 16, 34, 0.14) 55%, rgba(5, 10, 22, 0.34) 100%);
+  --mp-fx: radial-gradient(ellipse 55% 45% at 76% 26%, rgba(124, 152, 224, 0.1), transparent 65%), radial-gradient(ellipse 48% 36% at 18% 72%, rgba(74, 118, 168, 0.08), transparent 60%);
+  --mp-title-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --mp-shadow: 0 18rpx 44rpx -20rpx rgba(2, 6, 18, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --mp-danger: #f0767d;
+  --mp-danger-bg: rgba(240, 118, 125, 0.15);
+  --mp-danger-border: rgba(240, 118, 125, 0.34);
+  --mp-success: #52d198;
+  --mp-success-bg: rgba(82, 209, 152, 0.16);
+  --mp-warn: #f2be63;
+  --mp-warn-bg: rgba(242, 190, 99, 0.16);
+}
+
+.theme-aurora {
+  --mp-base: #0b1c26;
+  --mp-ink: #e5f5f1;
+  --mp-muted: #a6c9c5;
+  --mp-accent: #7fe0c2;
+  --mp-accent-2: #52c6a4;
+  --mp-on-accent: #0c2620;
+  --mp-accent-soft: rgba(127, 224, 194, 0.15);
+  --mp-accent-border: rgba(127, 224, 194, 0.34);
+  --mp-card-bg: rgba(16, 38, 49, 0.82);
+  --mp-card-border: rgba(229, 245, 241, 0.14);
+  --mp-soft-bg: rgba(22, 50, 64, 0.78);
+  --mp-soft-border: rgba(229, 245, 241, 0.12);
+  --mp-input-bg: rgba(9, 24, 33, 0.84);
+  --mp-input-border: rgba(229, 245, 241, 0.18);
+  --mp-sheet-bg: #102632;
+  --mp-ghost-bg: rgba(229, 245, 241, 0.1);
+  --mp-ghost-ink: #d5ece7;
+  --mp-track: rgba(229, 245, 241, 0.14);
+  --mp-scrim: linear-gradient(180deg, rgba(7, 20, 28, 0.26) 0%, rgba(10, 26, 36, 0.16) 52%, rgba(6, 18, 24, 0.34) 100%);
+  --mp-fx: radial-gradient(ellipse 58% 34% at 62% 24%, rgba(114, 232, 198, 0.13), transparent 66%), radial-gradient(ellipse 42% 28% at 44% 38%, rgba(164, 134, 214, 0.09), transparent 64%), radial-gradient(ellipse 46% 24% at 52% 84%, rgba(102, 218, 188, 0.07), transparent 68%);
+  --mp-title-font: -apple-system, BlinkMacSystemFont, "Trebuchet MS", "Microsoft YaHei", sans-serif;
+  --mp-shadow: 0 18rpx 44rpx -20rpx rgba(2, 12, 18, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --mp-danger: #f0767d;
+  --mp-danger-bg: rgba(240, 118, 125, 0.15);
+  --mp-danger-border: rgba(240, 118, 125, 0.34);
+  --mp-success: #52d198;
+  --mp-success-bg: rgba(82, 209, 152, 0.16);
+  --mp-warn: #f2be63;
+  --mp-warn-bg: rgba(242, 190, 99, 0.16);
+}
+
+.theme-mist {
+  --mp-base: #ddd6d8;
+  --mp-ink: #382e3d;
+  --mp-muted: #655669;
+  --mp-accent: #7d4e63;
+  --mp-accent-2: #9b677f;
+  --mp-on-accent: #ffffff;
+  --mp-accent-soft: rgba(125, 78, 99, 0.12);
+  --mp-accent-border: rgba(125, 78, 99, 0.24);
+  --mp-card-bg: rgba(248, 243, 244, 0.86);
+  --mp-card-border: rgba(56, 46, 61, 0.11);
+  --mp-soft-bg: rgba(242, 234, 236, 0.8);
+  --mp-soft-border: rgba(56, 46, 61, 0.1);
+  --mp-input-bg: rgba(255, 252, 253, 0.94);
+  --mp-input-border: rgba(56, 46, 61, 0.16);
+  --mp-sheet-bg: #f6eff1;
+  --mp-ghost-bg: rgba(56, 46, 61, 0.08);
+  --mp-ghost-ink: #4a3c50;
+  --mp-track: rgba(56, 46, 61, 0.11);
+  --mp-scrim: linear-gradient(180deg, rgba(242, 238, 240, 0.22) 0%, rgba(246, 241, 241, 0.14) 52%, rgba(62, 52, 68, 0.08) 100%);
+  --mp-fx: radial-gradient(ellipse 75% 22% at 38% 68%, rgba(255, 250, 248, 0.24), transparent 68%), radial-gradient(ellipse 68% 20% at 72% 80%, rgba(248, 240, 242, 0.2), transparent 68%);
+  --mp-title-font: Georgia, "Songti SC", "STSong", SimSun, serif;
+  --mp-shadow: 0 16rpx 40rpx -20rpx rgba(56, 42, 54, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.52);
+}
+
+.theme-khaki {
+  --mp-base: #e7decb;
+  --mp-ink: #3f3222;
+  --mp-muted: #6c5b43;
+  --mp-accent: #7b5826;
+  --mp-accent-2: #9b7338;
+  --mp-on-accent: #ffffff;
+  --mp-accent-soft: rgba(123, 88, 38, 0.12);
+  --mp-accent-border: rgba(123, 88, 38, 0.24);
+  --mp-card-bg: rgba(250, 246, 237, 0.89);
+  --mp-card-border: rgba(63, 50, 34, 0.11);
+  --mp-soft-bg: rgba(244, 238, 224, 0.82);
+  --mp-soft-border: rgba(63, 50, 34, 0.1);
+  --mp-input-bg: rgba(255, 253, 247, 0.95);
+  --mp-input-border: rgba(63, 50, 34, 0.16);
+  --mp-sheet-bg: #faf5ea;
+  --mp-ghost-bg: rgba(63, 50, 34, 0.08);
+  --mp-ghost-ink: #54422c;
+  --mp-track: rgba(63, 50, 34, 0.11);
+  --mp-scrim: linear-gradient(180deg, rgba(250, 246, 237, 0.16) 0%, rgba(246, 240, 228, 0.12) 100%);
+  --mp-fx: radial-gradient(ellipse 64% 52% at 84% 18%, rgba(255, 252, 244, 0.22), transparent 65%), linear-gradient(180deg, rgba(250, 246, 237, 0.08), rgba(226, 214, 192, 0.1));
+  --mp-title-font: "STKaiti", "KaiTi", "Songti SC", serif;
+  --mp-shadow: 0 16rpx 40rpx -20rpx rgba(63, 50, 34, 0.2), inset 0 1px 0 rgba(255, 253, 247, 0.65);
+}
+
+/* ── 固定高清主题实景底图 + 护眼柔光罩 ── */
+.theme-bg-layer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.theme-bg-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.theme-bg-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--mp-fx), var(--mp-scrim);
+}
+
+.page-shell {
+  position: relative;
+  z-index: 1;
+  padding: 24rpx 28rpx calc(48rpx + env(safe-area-inset-bottom));
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-shell--hidden {
+  opacity: 0;
+}
+
+.page-shell--show {
+  opacity: 1;
+}
+
+.page-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── 悬浮主题切换精致圆景触发球（对齐网页移动端 PaletteSwitch） ── */
+.theme-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  height: 58rpx;
+  padding: 6rpx 14rpx 6rpx 6rpx;
+  border-radius: 999rpx;
+  background: var(--mp-card-bg);
+  border: 2rpx solid var(--mp-card-border);
+  box-shadow: 0 8rpx 20rpx -12rpx rgba(10, 24, 38, 0.22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  flex-shrink: 0;
+}
+
+.theme-pill-thumb {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  border: 2rpx solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2rpx 8rpx rgba(10, 24, 38, 0.16);
+  flex-shrink: 0;
+}
+
+.theme-pill-chevron {
+  width: 11rpx;
+  height: 11rpx;
+  border-right: 2.5rpx solid var(--mp-muted);
+  border-bottom: 2.5rpx solid var(--mp-muted);
+  transform: rotate(45deg) translateY(-2rpx);
+  margin-right: 2rpx;
+  flex-shrink: 0;
+}
+
+/* ── 通用玻璃卡片与排版（6px 合成模糊保障丝滑帧率） ── */
+.card {
+  background: var(--mp-card-bg);
+  border: 2rpx solid var(--mp-card-border);
+  border-radius: 28rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+  box-shadow: var(--mp-shadow);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.card-soft {
+  background: var(--mp-soft-bg);
+  border: 2rpx solid var(--mp-soft-border);
+  border-radius: 24rpx;
+  padding: 24rpx;
+}
+
+.eyebrow {
+  display: block;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--mp-accent);
+  letter-spacing: 2rpx;
+}
+
+.page-title {
+  display: block;
+  font-family: var(--mp-title-font);
+  font-size: 40rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+  margin-top: 6rpx;
+}
+
+.theme-dark .page-title {
+  text-shadow: 0 4rpx 24rpx rgba(4, 10, 22, 0.42);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.section-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.section-title,
+.card-title {
+  display: block;
+  font-family: var(--mp-title-font);
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+}
+
+.section-sub {
+  display: block;
+  font-size: 23rpx;
+  color: var(--mp-muted);
+  margin-top: 4rpx;
+}
+
+.muted {
+  color: var(--mp-muted);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  background: var(--mp-accent-soft);
+  color: var(--mp-accent);
+  flex-shrink: 0;
+}
+
+.badge-success {
+  background: var(--mp-success-bg);
+  color: var(--mp-success);
+}
+
+.badge-warn {
+  background: var(--mp-warn-bg);
+  color: var(--mp-warn);
+}
+
+.badge-danger {
+  background: var(--mp-danger-bg);
+  color: var(--mp-danger);
+}
+
+.btn-primary,
+button.btn-primary:not([size='mini']) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 86rpx;
+  padding: 0 32rpx;
+  margin: 0;
+  border-radius: 22rpx;
+  background: linear-gradient(135deg, var(--mp-accent-2) 0%, var(--mp-accent) 100%);
+  color: var(--mp-on-accent);
+  font-size: 30rpx;
+  font-weight: 600;
+  border: none;
+  box-shadow: 0 12rpx 24rpx -12rpx rgba(10, 24, 38, 0.35);
+}
+
+.btn-primary::after,
+.btn-secondary::after,
+.btn-ghost::after,
+.btn-danger::after {
+  border: none;
+}
+
+.btn-primary[disabled] {
+  opacity: 0.55;
+}
+
+.btn-secondary,
+button.btn-secondary:not([size='mini']) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 80rpx;
+  padding: 0 28rpx;
+  margin: 0;
+  border-radius: 20rpx;
+  background: var(--mp-accent-soft);
+  color: var(--mp-accent);
+  font-size: 28rpx;
+  font-weight: 600;
+  border: 2rpx solid var(--mp-accent-border);
+}
+
+.btn-ghost,
+button.btn-ghost:not([size='mini']) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  flex-shrink: 0;
+  height: 62rpx;
+  padding: 0 22rpx;
+  margin: 0;
+  border-radius: 999rpx;
+  background: var(--mp-ghost-bg);
+  color: var(--mp-ghost-ink);
+  font-size: 24rpx;
+  font-weight: 600;
+  border: none;
+  white-space: nowrap;
+}
+
+.btn-danger,
+button.btn-danger:not([size='mini']) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 80rpx;
+  padding: 0 28rpx;
+  margin: 0;
+  border-radius: 20rpx;
+  background: var(--mp-danger-bg);
+  color: var(--mp-danger);
+  font-size: 28rpx;
+  font-weight: 600;
+  border: 2rpx solid var(--mp-danger-border);
+}
+
+.field {
+  margin-bottom: 22rpx;
+}
+
+.field-label {
+  display: block;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--mp-ink);
+  margin-bottom: 10rpx;
+}
+
+.field-input {
+  width: 100%;
+  height: 84rpx;
+  padding: 0 24rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid var(--mp-input-border);
+  background: var(--mp-input-bg);
+  color: var(--mp-ink);
+  font-size: 28rpx;
+  transition: border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s ease;
+}
+
+.field-textarea {
+  width: 100%;
+  min-height: 140rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid var(--mp-input-border);
+  background: var(--mp-input-bg);
+  color: var(--mp-ink);
+  font-size: 28rpx;
+  transition: border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s ease;
+}
+
+.alert-error {
+  padding: 20rpx 24rpx;
+  border-radius: 20rpx;
+  background: var(--mp-danger-bg);
+  border: 2rpx solid var(--mp-danger-border);
+  color: var(--mp-danger);
+  font-size: 24rpx;
+  line-height: 1.55;
+  margin-bottom: 20rpx;
+}
+
+.alert-error--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.alert-error-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.retry-inline {
+  font-weight: 600;
+  text-decoration: underline;
+  flex-shrink: 0;
+  color: var(--mp-accent);
+}
+
+.alert-info {
+  padding: 20rpx 24rpx;
+  border-radius: 20rpx;
+  background: var(--mp-accent-soft);
+  border: 2rpx solid var(--mp-accent-border);
+  color: var(--mp-ink);
+  font-size: 24rpx;
+  line-height: 1.55;
+  margin-bottom: 20rpx;
+}
+
+.empty-box {
+  padding: 56rpx 24rpx;
+  text-align: center;
+  color: var(--mp-muted);
+}
+
+.empty-title {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--mp-ink);
+  margin-bottom: 8rpx;
+}
+
+.empty-desc {
+  display: block;
+  font-size: 24rpx;
+  color: var(--mp-muted);
+}
+
+.modal-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 900;
+  background: rgba(6, 16, 28, 0.52);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: mpMaskIn 0.24s ease-out both;
+}
+
+.modal-sheet {
+  width: 100%;
+  max-height: 86vh;
+  background: var(--mp-sheet-bg);
+  color: var(--mp-ink);
+  border-top: 2rpx solid var(--mp-card-border);
+  border-radius: 36rpx 36rpx 0 0;
+  padding: 32rpx 28rpx calc(36rpx + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  animation: mpSheetIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.modal-title {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+}
+
+.modal-close {
+  font-size: 26rpx;
+  color: var(--mp-muted);
+  padding: 8rpx 16rpx;
+}
+
+.progress-track {
+  width: 100%;
+  height: 14rpx;
+  border-radius: 999rpx;
+  background: var(--mp-track);
+  overflow: hidden;
+}
+
+.progress-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, var(--mp-accent-2) 0%, var(--mp-accent) 100%);
+  overflow: hidden;
+  transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+  transform: translateX(-140%);
+  animation: progressSheen 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes progressSheen {
+  0% {
+    transform: translateX(-140%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  58% {
+    transform: translateX(260%);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(260%);
+    opacity: 0;
+  }
+}
+
+/* ── 全局丝滑过渡与弹性微交互系统 ── */
+@keyframes mpFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18rpx) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mpMaskIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mpSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(48rpx) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.anim-enter {
+  animation: mpFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 {
+  animation-delay: 0.04s;
+}
+
+.stagger-2 {
+  animation-delay: 0.09s;
+}
+
+.stagger-3 {
+  animation-delay: 0.14s;
+}
+
+.stagger-4 {
+  animation-delay: 0.19s;
+}
+
+.card,
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-danger,
+.theme-pill {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, background 0.28s ease, border-color 0.28s ease;
+}
+
+.tap-bounce {
+  transform: scale(0.985) !important;
+  opacity: 0.9 !important;
+}
+
+/* 柔和分段滑动指示器（2 项 / 3 项通用，平稳顺滑过渡） */
+.seg-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 6rpx;
+  border-radius: 20rpx;
+  background: var(--mp-ghost-bg);
+  overflow: hidden;
+}
+
+.seg-inner {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.seg-slider {
+  position: absolute;
+  left: 6rpx;
+  top: 6rpx;
+  bottom: 6rpx;
+  border-radius: 16rpx;
+  background: var(--mp-accent);
+  box-shadow: 0 8rpx 18rpx -8rpx rgba(10, 24, 38, 0.28);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.seg-inner .seg-slider {
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.seg-item {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  text-align: center;
+  height: 64rpx;
+  line-height: 64rpx;
+  font-size: 25rpx;
+  font-weight: 600;
+  color: var(--mp-muted);
+  transition: color 0.24s ease;
+}
+
+.seg-item--active {
+  color: var(--mp-on-accent);
+}
+
+/* ── 空状态平静呼吸徽章（纯 CSS，适配 6 套主题） ── */
+.empty-medallion {
+  position: relative;
+  width: 84rpx;
+  height: 84rpx;
+  margin: 0 auto 20rpx;
+  border-radius: 50%;
+  background: var(--mp-accent-soft);
+  border: 2rpx solid var(--mp-accent-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-medallion::before {
+  content: '';
+  position: absolute;
+  inset: -8rpx;
+  border-radius: 50%;
+  border: 2rpx solid var(--mp-accent-border);
+  opacity: 0.45;
+  animation: studyHaloBreathe 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.empty-medallion-dot {
+  width: 24rpx;
+  height: 24rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--mp-accent-2) 0%, var(--mp-accent) 100%);
+  box-shadow: 0 4rpx 12rpx var(--mp-accent-soft);
+}
+
+@keyframes studyHaloBreathe {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.28;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.62;
+  }
+}
+
+/* ── 无障碍减少动态偏好 ── */
+@media (prefers-reduced-motion: reduce) {
+  .anim-enter,
+  .anim-fade,
+  .card,
+  .modal-mask,
+  .modal-sheet,
+  .progress-fill,
+  .progress-fill::after,
+  .empty-medallion::before,
+  .seg-slider {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .anim-enter,
+  .anim-fade,
+  .card {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

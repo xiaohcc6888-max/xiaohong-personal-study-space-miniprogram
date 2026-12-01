@@ -1,0 +1,67 @@
+{
+  "pages": [
+    "pages/cover/cover",
+    "pages/focus/focus",
+    "pages/schedule/schedule",
+    "pages/plans/plans",
+    "pages/ai/ai",
+    "pages/stats/stats",
+    "pages/plan-detail/plan-detail",
+    "pages/auth/auth"
+  ],
+  "window": {
+    "navigationBarTitleText": "我的学习空间",
+    "navigationBarBackgroundColor": "#dff0f8",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#d8ecf4",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#5a788c",
+    "selectedColor": "#0f6896",
+    "backgroundColor": "#f2f9fc",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/focus/focus",
+        "text": "专注",
+        "iconPath": "assets/tab/focus.png",
+        "selectedIconPath": "assets/tab/focus-active.png"
+      },
+      {
+        "pagePath": "pages/schedule/schedule",
+        "text": "课表",
+        "iconPath": "assets/tab/schedule.png",
+        "selectedIconPath": "assets/tab/schedule-active.png"
+      },
+      {
+        "pagePath": "pages/plans/plans",
+        "text": "计划",
+        "iconPath": "assets/tab/plans.png",
+        "selectedIconPath": "assets/tab/plans-active.png"
+      },
+      {
+        "pagePath": "pages/ai/ai",
+        "text": "AI助手",
+        "iconPath": "assets/tab/ai.png",
+        "selectedIconPath": "assets/tab/ai-active.png"
+      },
+      {
+        "pagePath": "pages/stats/stats",
+        "text": "统计",
+        "iconPath": "assets/tab/stats.png",
+        "selectedIconPath": "assets/tab/stats-active.png"
+      }
+    ]
+  },
+  "usingComponents": {
+    "theme-picker": "/components/theme-picker/theme-picker",
+    "ambient-canvas": "/components/ambient-canvas/ambient-canvas",
+    "campus-building-3d": "/components/campus-building-3d/campus-building-3d",
+    "calm-loader": "/components/calm-loader/calm-loader"
+  },
+  "style": "v2",
+  "resizable": true,
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}
