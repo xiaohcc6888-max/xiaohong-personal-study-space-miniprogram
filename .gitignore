@@ -1,0 +1,22 @@
+# 环境变量与真实密钥（严禁提交）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 依赖与构建缓存（严禁打包提交）
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.next/
+
+# 本地工具隐私配置与归档包
+project.private.config.json
+*.zip
+.DS_Store
+Thumbs.db
