@@ -1,0 +1,207 @@
+<view class="theme-root {{themeClass}}" bindtap="onBgTap" bindtouchmove="onBgTouchMove">
+  <view class="theme-bg-layer">
+    <image class="theme-bg-img" src="{{themeImage}}" mode="aspectFill" />
+    <view class="theme-bg-scrim"></view>
+    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !showProfileModal && !showPwdModal}}" />
+  </view>
+
+  <view class="page-shell {{pageReady ? 'page-shell--show' : 'page-shell--hidden'}}">
+    <view class="stats-topbar anim-enter">
+      <button class="cover-back-btn" hover-class="tap-bounce" bindtap="goCover">← 杭师大封面</button>
+      <view class="theme-pill" hover-class="tap-bounce" catchtap="openThemePicker">
+        <image class="theme-pill-thumb" src="{{themeImage}}" mode="aspectFill" />
+        <view class="theme-pill-chevron" />
+      </view>
+    </view>
+
+    <!-- 账号卡片 -->
+  <view class="card profile-card anim-enter stagger-1">
+    <view class="profile-row">
+      <view class="avatar-circle">{{avatarInitial}}</view>
+      <view class="profile-info">
+        <text class="profile-name">{{user.name || user.username || '学习者'}}</text>
+        <text class="profile-sub">@{{user.username || 'learner'}}{{user.bio ? ' · ' + user.bio : ''}}</text>
+      </view>
+      <button class="btn-ghost" hover-class="tap-bounce" bindtap="openProfileModal">编辑</button>
+    </view>
+  </view>
+
+  <view wx:if="{{errorMsg}}" class="alert-error alert-error--row">
+    <text class="alert-error-text">{{errorMsg}}</text>
+    <text class="retry-inline" bindtap="loadStats">点击重试</text>
+  </view>
+
+  <calm-loader wx:if="{{loading && !hasLoaded}}" variant="stats" />
+
+  <block wx:else>
+  <!-- 四格核心 KPI -->
+  <view class="kpi-grid">
+    <view class="card kpi-card">
+      <text class="kpi-val">{{summary.totalMinutes}}</text>
+      <text class="kpi-unit">分钟</text>
+      <text class="kpi-label">累计专注（{{summary.totalHoursText}} 小时）</text>
+    </view>
+    <view class="card kpi-card">
+      <text class="kpi-val">{{summary.todayMinutes}}</text>
+      <text class="kpi-unit">分钟</text>
+      <text class="kpi-label">今日专注</text>
+    </view>
+    <view class="card kpi-card">
+      <text class="kpi-val">{{summary.completedTasks}}</text>
+      <text class="kpi-unit">/ {{summary.totalTasks}}</text>
+      <text class="kpi-label">计划任务完成（{{summary.overallProgress}}%）</text>
+    </view>
+    <view class="card kpi-card">
+      <text class="kpi-val">{{summary.coursesCount}}</text>
+      <text class="kpi-unit">门课</text>
+      <text class="kpi-label">{{summary.totalPlans}} 个计划 · {{summary.documentsCount}} 篇文档</text>
+    </view>
+  </view>
+
+  <!-- 近 7 天专注柱状图 -->
+  <view class="card">
+    <view class="section-header">
+      <view>
+        <text class="section-title">近 7 天专注趋势</text>
+        <text class="section-sub">最近 7 天共专注 {{summary.weekMinutes}} 分钟</text>
+      </view>
+      <text class="badge">{{summary.sessionCount}} 次记录</text>
+    </view>
+
+    <view class="chart-area">
+      <view wx:for="{{summary.recent7Days}}" wx:key="dateKey" class="bar-col">
+        <text class="bar-num">{{item.minutes > 0 ? item.minutes : ''}}</text>
+        <view class="bar-track">
+          <view
+            class="bar-fill {{item.isToday ? 'bar-fill--today' : ''}}"
+            style="height: {{item.barPercent}}%;"
+          ></view>
+        </view>
+        <text class="bar-day {{item.isToday ? 'bar-day--today' : ''}}">{{item.weekdayText}}</text>
+        <text class="bar-date">{{item.shortDate}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 计划进度总览 -->
+  <view class="card">
+    <view class="section-header">
+      <text class="section-title">学习计划进度</text>
+      <text class="link-text" bindtap="goPlans">全部计划 ›</text>
+    </view>
+
+    <view wx:if="{{!summary.planBars.length}}" class="empty-box">
+      <text class="empty-desc">暂无学习计划，可在「计划」页新建或 AI 生成</text>
+    </view>
+
+    <view wx:else class="plan-bars">
+      <view
+        wx:for="{{summary.planBars}}"
+        wx:key="id"
+        class="plan-bar-item"
+        data-id="{{item.id}}"
+        bindtap="openPlan"
+      >
+        <view class="plan-bar-head">
+          <text class="plan-bar-name">{{item.name}}</text>
+          <text class="plan-bar-meta">{{item.completedTasks}}/{{item.totalTasks}} · {{item.progress}}%</text>
+        </view>
+        <view class="progress-track">
+          <view class="progress-fill" style="width: {{item.progress}}%;"></view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 最近专注记录 -->
+  <view class="card">
+    <view class="section-header">
+      <text class="section-title">最近专注记录</text>
+      <text class="muted">网页端与小程序互通</text>
+    </view>
+
+    <view wx:if="{{!summary.recentFocusList.length}}" class="empty-box">
+      <text class="empty-desc">完成一次 25/45/60 分钟番茄专注后会自动记录在这里</text>
+    </view>
+
+    <view wx:else class="record-list">
+      <view wx:for="{{summary.recentFocusList}}" wx:key="id" class="record-row">
+        <text class="record-time">{{item.dateLabel}}</text>
+        <text class="badge badge-success">+{{item.durationMinutes}} 分钟</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 账号与空间 -->
+  <view class="card anim-enter stagger-4">
+    <view class="section-header">
+      <text class="section-title">账号与空间</text>
+      <text class="badge badge-success">云端已同步</text>
+    </view>
+    <text class="sync-line">当前学习数据已与网页端云端同步</text>
+    <view class="tool-btns">
+      <button class="btn-secondary tool-btn" hover-class="tap-bounce" bindtap="goCover">浏览封面</button>
+      <button class="btn-secondary tool-btn" hover-class="tap-bounce" bindtap="openPwdModal">修改密码</button>
+      <button class="btn-danger tool-btn" hover-class="tap-bounce" bindtap="onSignOut">退出登录</button>
+    </view>
+  </view>
+  </block>
+</view>
+
+  <!-- 编辑资料弹层 -->
+  <view wx:if="{{showProfileModal}}" class="modal-mask" catchtap="closeProfileModal">
+    <view class="modal-sheet" catchtap="noop">
+      <view class="modal-header">
+        <text class="modal-title">编辑个人资料</text>
+        <text class="modal-close" bindtap="closeProfileModal">取消</text>
+      </view>
+      <view wx:if="{{profileError}}" class="alert-error">{{profileError}}</view>
+      <view class="field">
+        <text class="field-label">昵称</text>
+        <input class="field-input" value="{{profileForm.name}}" maxlength="40" data-field="name" bindinput="onProfileInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">学习签名（选填）</text>
+        <input class="field-input" value="{{profileForm.bio}}" placeholder="例如：勤慎诚恕，博雅精进" maxlength="120" data-field="bio" bindinput="onProfileInput" />
+      </view>
+      <button class="btn-primary" loading="{{savingProfile}}" disabled="{{savingProfile}}" bindtap="onSaveProfile">
+        保存资料
+      </button>
+    </view>
+  </view>
+
+  <!-- 修改密码弹层 -->
+  <view wx:if="{{showPwdModal}}" class="modal-mask" catchtap="closePwdModal">
+    <view class="modal-sheet" catchtap="noop">
+      <view class="modal-header">
+        <text class="modal-title">修改登录密码</text>
+        <text class="modal-close" bindtap="closePwdModal">取消</text>
+      </view>
+      <view wx:if="{{pwdError}}" class="alert-error">{{pwdError}}</view>
+      <view class="field">
+        <text class="field-label">当前密码</text>
+        <input class="field-input" password="{{true}}" value="{{pwdForm.currentPassword}}" placeholder="请输入当前密码" maxlength="128" data-field="currentPassword" bindinput="onPwdInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">新密码（至少 8 位）</text>
+        <input class="field-input" password="{{true}}" value="{{pwdForm.newPassword}}" placeholder="请输入新密码" maxlength="128" data-field="newPassword" bindinput="onPwdInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">确认新密码</text>
+        <input class="field-input" password="{{true}}" value="{{pwdForm.confirmPassword}}" placeholder="再次输入新密码" maxlength="128" data-field="confirmPassword" bindinput="onPwdInput" />
+      </view>
+      <button class="btn-primary" loading="{{savingPwd}}" disabled="{{savingPwd}}" bindtap="onSavePwd">
+        {{savingPwd ? '提交中…' : '确认修改密码'}}
+      </button>
+    </view>
+  </view>
+
+  <theme-picker
+    visible="{{showThemePicker}}"
+    current="{{themeKey}}"
+    themes="{{themes}}"
+    theme-class="{{themeClass}}"
+    bind:select="onSelectTheme"
+    bind:close="closeThemePicker"
+  />
+</view>
