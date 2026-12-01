@@ -324,6 +324,23 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(dups.count(False), 1)
         self.assertEqual(dups.count(True), 7)
 
+    def test_task_sync_parses_and_orders_week_day(self):
+        doc = (
+            "# 六级冲刺计划\n\n## 任务安排\n"
+            "- [ ] 第5周 周四（晚上）：写作复盘\n"
+            "- [ ] 第1周 周三（晚上）：阅读精练\n"
+            "- [ ] 第2周 周一（晚上）：词汇巩固\n"
+            "- [ ] 第1周 周二（晚上）：听力精听\n"
+        )
+        plan = self.a.post('/api/plans', json={'name': '排序测试计划', 'document': doc}).json()['plan']
+        res = self.a.get(f"/api/plans/{plan['id']}/tasks").json()['tasks']
+        self.assertEqual(
+            [(t['weekNumber'], t['dayNumber']) for t in res],
+            [(1, 2), (1, 3), (2, 1), (5, 4)],
+        )
+        self.assertTrue(res[0]['title'].startswith('第1周 周二'))
+        self.assertTrue(res[3]['title'].startswith('第5周 周四'))
+
 
 class CacheTests(unittest.TestCase):
     def test_redis_isolation_invalidation_and_shared_limit(self):

@@ -301,6 +301,18 @@ test("statistics aggregation, plan task markdown append, and markdown parser", (
   // iOS-safe date parsing for space-separated and microsecond ISO timestamps
   assert.equal(stats.toBeijingDateKey("2026-11-22T02:00:00.123456Z"), "2026-11-22");
   assert.equal(stats.toBeijingDateKey("2026-11-22 02:00:00"), "2026-11-22");
+
+  // Chronological plan task sorting by week & weekday
+  const sortedTasks = stats.sortPlanTasks([
+    { id: "t1", title: "第5周 周四（晚上）：写作套句最后默写检查", weekNumber: 1, dayNumber: 1 },
+    { id: "t2", title: "第3周 周三（晚上）：听力突破", weekNumber: 1, dayNumber: 1 },
+    { id: "t3", title: "第1周 周三（晚上）：复盘阅读错题", weekNumber: 1, dayNumber: 1 },
+    { id: "t4", title: "第1周 周二（晚上）：完成阅读真题", weekNumber: 1, dayNumber: 1 },
+  ]);
+  assert.deepEqual(
+    sortedTasks.map((t) => t.id),
+    ["t4", "t3", "t2", "t1"],
+  );
 });
 
 test("6-theme engine, HZNU campus cover registration, bundled JPG assets, and <1.8MB cap", () => {
