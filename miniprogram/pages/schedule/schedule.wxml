@@ -1,0 +1,326 @@
+<view class="theme-root {{themeClass}}" bindtap="onBgTap" bindtouchmove="onBgTouchMove">
+  <view class="theme-bg-layer">
+    <image class="theme-bg-img" mode="aspectFill" src="{{themeImage}}" />
+    <view class="theme-bg-scrim" />
+    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !showAddModal && !showOcrModal}}" />
+  </view>
+
+  <view class="page-shell {{pageReady ? 'page-shell--show' : 'page-shell--hidden'}}">
+    <view class="card anim-enter">
+      <view class="topbar-row">
+        <text class="eyebrow">杭州师范大学 · 每周固定课表</text>
+        <view class="theme-pill" hover-class="tap-bounce" catchtap="openThemePicker">
+          <image class="theme-pill-thumb" mode="aspectFill" src="{{themeImage}}" />
+          <view class="theme-pill-chevron" />
+        </view>
+      </view>
+
+      <view class="section-header">
+        <view class="section-head-main">
+          <text class="page-title">课程安排</text>
+        </view>
+        <view class="header-actions">
+          <button class="btn-secondary ocr-btn" hover-class="tap-bounce" bindtap="openOcrModal">识图导入</button>
+          <button class="btn-primary add-btn" hover-class="tap-bounce" bindtap="openAddModal">+ 添加</button>
+        </view>
+      </view>
+
+      <view class="status-strip">
+        <text class="status-title">{{todayStatus.title}}</text>
+        <text class="status-detail">{{todayStatus.detail}}</text>
+      </view>
+
+      <!-- 日视图 / 周视图 平滑滑块切换 -->
+      <view class="seg-track view-seg">
+        <view class="seg-inner">
+          <view
+            class="seg-slider view-seg-slider"
+            style="transform: translate3d({{viewMode === 'day' ? 0 : 100}}%, 0, 0);"
+          />
+          <view
+            class="seg-item {{viewMode === 'day' ? 'seg-item--active' : ''}}"
+            data-mode="day"
+            bindtap="switchViewMode"
+          >
+            按天查看
+          </view>
+          <view
+            class="seg-item {{viewMode === 'week' ? 'seg-item--active' : ''}}"
+            data-mode="week"
+            bindtap="switchViewMode"
+          >
+            整周总览
+          </view>
+        </view>
+      </view>
+
+      <!-- 星期切换栏（按天模式） -->
+      <view wx:if="{{viewMode === 'day'}}" class="day-bar">
+        <view
+          wx:for="{{dayTabs}}"
+          wx:key="day"
+          class="day-pill {{selectedDay === item.day ? 'day-pill--active' : ''}} {{item.isToday ? 'day-pill--today' : ''}}"
+          data-day="{{item.day}}"
+          bindtap="selectDay"
+        >
+          <text class="day-pill-name">{{item.shortLabel}}</text>
+          <view class="day-dot {{item.count > 0 ? 'day-dot--has' : ''}}"></view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{errorMsg}}" class="alert-error alert-error--row">
+      <text class="alert-error-text">{{errorMsg}}</text>
+      <text class="retry-inline" bindtap="retryLoad">点击重试</text>
+    </view>
+
+    <!-- 按天列表 -->
+    <view wx:if="{{viewMode === 'day'}}">
+      <calm-loader wx:if="{{loading && !courses.length}}" variant="schedule" />
+
+      <view wx:elif="{{!activeDayCourses.length}}" class="card empty-box anim-enter stagger-1">
+      <view class="empty-medallion">
+        <view class="empty-medallion-dot" />
+      </view>
+        <text class="empty-title">{{activeDayLabel}}暂无课程</text>
+        <text class="empty-desc">可点击「识图导入」直接识别课表截图或 PDF，或手动添加</text>
+      </view>
+
+      <view wx:else>
+        <view
+          wx:for="{{activeDayCourses}}"
+          wx:key="id"
+          class="card course-card anim-enter"
+          hover-class="tap-bounce"
+          style="border-left: 8rpx solid {{item.accentColor || '#0f6896'}};"
+        >
+          <view class="course-time-col">
+            <text class="course-start">{{item.startTime}}</text>
+            <text class="course-end">{{item.endTime}}</text>
+            <text class="course-period">{{item.period}}</text>
+          </view>
+          <view class="course-info-col">
+            <text class="course-name">{{item.courseName}}</text>
+            <view class="course-meta">
+              <text wx:if="{{item.classroom}}" class="meta-chip">{{item.classroom}}</text>
+              <text wx:if="{{item.teacher}}" class="meta-chip">{{item.teacher}}</text>
+            </view>
+          </view>
+          <view class="course-del" data-id="{{item.id}}" data-name="{{item.courseName}}" bindtap="onDeleteCourse">
+            删除
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 整周总览 -->
+    <view wx:else>
+      <calm-loader wx:if="{{loading && !courses.length}}" variant="schedule" />
+
+      <view wx:elif="{{!courses.length}}" class="card empty-box anim-enter stagger-1">
+      <view class="empty-medallion">
+        <view class="empty-medallion-dot" />
+      </view>
+        <text class="empty-title">整周课表还是空的</text>
+        <text class="empty-desc">点击顶部「识图导入」拍课表或选教务截图，可一键识别整周课程</text>
+      </view>
+
+      <view wx:else>
+        <block wx:for="{{weekSections}}" wx:key="day">
+          <view wx:if="{{item.courses.length}}" class="card week-section anim-enter">
+            <view class="week-head">
+              <text class="week-day">{{item.label}}</text>
+              <text class="badge">{{item.courses.length}} 节课</text>
+            </view>
+            <view wx:for="{{item.courses}}" wx:for-item="c" wx:key="id" class="week-row">
+              <view class="week-dot" style="background: {{c.accentColor || '#0f6896'}};" />
+              <text class="week-time">{{c.startTime}}-{{c.endTime}}</text>
+              <view class="week-main">
+                <text class="week-name">{{c.courseName}}</text>
+                <text class="week-sub">{{c.period}}{{c.classroom ? ' · ' + c.classroom : ''}}{{c.teacher ? ' · ' + c.teacher : ''}}</text>
+              </view>
+              <text class="course-del" data-id="{{c.id}}" data-name="{{c.courseName}}" bindtap="onDeleteCourse">删</text>
+            </view>
+          </view>
+        </block>
+      </view>
+    </view>
+  </view>
+
+  <!-- 添加课程弹层 -->
+  <view wx:if="{{showAddModal}}" class="modal-mask" catchtap="closeAddModal">
+      <view class="modal-sheet" catchtap="noop">
+        <view class="modal-header">
+          <text class="modal-title">添加课程</text>
+          <text class="modal-close" bindtap="closeAddModal">取消</text>
+        </view>
+
+        <view wx:if="{{formError}}" class="alert-error">{{formError}}</view>
+
+        <view class="field">
+          <text class="field-label">课程名称 *</text>
+          <input class="field-input" value="{{form.courseName}}" placeholder="例如：数据结构与算法" maxlength="80" data-field="courseName" bindinput="onFormInput" />
+        </view>
+
+        <view class="field">
+          <text class="field-label">星期 *</text>
+          <picker mode="selector" range="{{weekdayLabels}}" value="{{form.weekday - 1}}" bindchange="onWeekdayChange">
+            <view class="field-input picker-box">{{weekdayLabels[form.weekday - 1]}}</view>
+          </picker>
+        </view>
+
+        <view class="field">
+          <text class="field-label">杭师大常用节次快选</text>
+          <scroll-view scroll-x class="preset-scroll">
+            <view class="preset-inline">
+              <view
+                wx:for="{{periodPresets}}"
+                wx:key="label"
+                class="period-chip {{form.period === item.label ? 'period-chip--active' : ''}}"
+                data-index="{{index}}"
+                bindtap="onSelectPeriodPreset"
+              >
+                {{item.label}} ({{item.startTime}})
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+
+        <view class="time-row">
+          <view class="field time-col">
+            <text class="field-label">开始时间 *</text>
+            <picker mode="time" value="{{form.startTime}}" bindchange="onStartTimeChange">
+              <view class="field-input picker-box">{{form.startTime}}</view>
+            </picker>
+          </view>
+          <view class="field time-col">
+            <text class="field-label">结束时间 *</text>
+            <picker mode="time" value="{{form.endTime}}" bindchange="onEndTimeChange">
+              <view class="field-input picker-box">{{form.endTime}}</view>
+            </picker>
+          </view>
+        </view>
+
+        <view class="field">
+          <text class="field-label">节次说明 *</text>
+          <input class="field-input" value="{{form.period}}" placeholder="例如：第1-2节" maxlength="40" data-field="period" bindinput="onFormInput" />
+        </view>
+
+        <view class="time-row">
+          <view class="field time-col">
+            <text class="field-label">上课教室（选填）</text>
+            <input class="field-input" value="{{form.classroom}}" placeholder="如：恕园21-103" maxlength="80" data-field="classroom" bindinput="onFormInput" />
+          </view>
+          <view class="field time-col">
+            <text class="field-label">任课教师（选填）</text>
+            <input class="field-input" value="{{form.teacher}}" placeholder="选填" maxlength="40" data-field="teacher" bindinput="onFormInput" />
+          </view>
+        </view>
+
+        <button class="btn-primary" hover-class="tap-bounce" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmitCourse">
+          {{submitting ? '保存中…' : '保存到云端课表'}}
+        </button>
+      </view>
+    </view>
+
+    <!-- 课表识图 OCR 导入弹层 -->
+    <view wx:if="{{showOcrModal}}" class="modal-mask" catchtap="closeOcrModal">
+      <view class="modal-sheet" catchtap="noop">
+        <view class="modal-header">
+          <text class="modal-title">课表识图导入 (OCR)</text>
+          <text class="modal-close" bindtap="closeOcrModal">关闭</text>
+        </view>
+
+        <view class="ocr-tips">
+          支持教务系统课程表截图、拍照或 PDF，一次可选 1–3 份文件，自动解析星期、节次、时间与教室。
+        </view>
+
+        <view class="ocr-pickers">
+          <button
+            class="btn-primary ocr-pick-btn"
+            hover-class="tap-bounce"
+            disabled="{{ocrBusy || ocrSaving}}"
+            bindtap="onChooseMediaOcr"
+          >
+            拍照 / 相册选课表图
+          </button>
+          <button
+            class="btn-secondary ocr-pick-btn"
+            hover-class="tap-bounce"
+            disabled="{{ocrBusy || ocrSaving}}"
+            bindtap="onChooseMessageFileOcr"
+          >
+            从微信聊天选图或 PDF
+          </button>
+        </view>
+
+        <view wx:if="{{ocrStatus}}" class="alert-info">{{ocrStatus}}</view>
+        <view wx:if="{{ocrError}}" class="alert-error">{{ocrError}}</view>
+
+        <view wx:if="{{ocrCourses.length}}">
+          <scroll-view scroll-y class="ocr-list">
+            <view
+              wx:for="{{ocrCourses}}"
+              wx:key="index"
+              class="ocr-item"
+              style="border-left: 8rpx solid {{item.accentColor}};"
+            >
+              <view class="ocr-item-main">
+                <input
+                  class="ocr-edit-title"
+                  value="{{item.courseName}}"
+                  placeholder="课程名称"
+                  maxlength="80"
+                  data-index="{{index}}"
+                  data-field="courseName"
+                  bindinput="onEditOcrCourse"
+                />
+                <text class="ocr-item-meta">周{{item.weekdayText}} · {{item.period}} · {{item.startTime}}-{{item.endTime}}</text>
+                <view class="ocr-edit-subrow">
+                  <input
+                    class="ocr-edit-chip"
+                    value="{{item.classroom}}"
+                    placeholder="教室"
+                    maxlength="80"
+                    data-index="{{index}}"
+                    data-field="classroom"
+                    bindinput="onEditOcrCourse"
+                  />
+                  <input
+                    class="ocr-edit-chip"
+                    value="{{item.teacher}}"
+                    placeholder="教师"
+                    maxlength="40"
+                    data-index="{{index}}"
+                    data-field="teacher"
+                    bindinput="onEditOcrCourse"
+                  />
+                </view>
+                <text wx:if="{{item.invalidReason}}" class="ocr-item-warn">{{item.invalidReason}}</text>
+              </view>
+              <view class="course-del" data-index="{{index}}" bindtap="onRemoveOcrCourse">移除</view>
+            </view>
+          </scroll-view>
+
+          <button
+            class="btn-primary ocr-save-btn"
+            hover-class="tap-bounce"
+            loading="{{ocrSaving}}"
+            disabled="{{ocrBusy || ocrSaving || validOcrCount === 0}}"
+            bindtap="onSaveOcrCourses"
+          >
+            {{ocrSaving ? '正在保存到云端…' : ('一键保存（' + validOcrCount + ' 门课）')}}
+          </button>
+        </view>
+      </view>
+    </view>
+
+  <theme-picker
+    visible="{{showThemePicker}}"
+    current="{{themeKey}}"
+    themes="{{themes}}"
+    theme-class="{{themeClass}}"
+    bind:select="onSelectTheme"
+    bind:close="closeThemePicker"
+  />
+</view>
