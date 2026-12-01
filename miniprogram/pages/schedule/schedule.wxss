@@ -304,6 +304,20 @@ button.add-btn:not([size='mini']) {
   color: var(--mp-muted);
 }
 
+.week-sub-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4rpx 10rpx;
+  margin-top: 4rpx;
+}
+
+.week-sub-item {
+  font-size: 22rpx;
+  color: var(--mp-muted);
+  white-space: nowrap;
+}
+
 .picker-box {
   display: flex;
   align-items: center;

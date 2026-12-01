@@ -18,9 +18,7 @@
       <view class="auth-hero anim-enter stagger-1">
         <view class="brand-badge">杭师大 · 个人学习空间</view>
         <text class="hero-title">{{mode === 'login' ? '继续你的学习节奏' : '创建学习空间账号'}}</text>
-        <text class="hero-desc">
-          {{mode === 'login' ? '与网页端共用同一账号、课表、计划、番茄专注与 AI 对话记录。' : '仅需用户名与 8 位以上密码，注册后立即同步到云端空间。'}}
-        </text>
+        <text class="hero-desc">{{mode === 'login' ? '与网页端共用同一账号、课表、计划、番茄专注与 AI 对话记录。' : '仅需用户名与 8 位以上密码，注册后立即同步到云端空间。'}}</text>
       </view>
 
       <view class="card auth-card anim-enter stagger-2">
