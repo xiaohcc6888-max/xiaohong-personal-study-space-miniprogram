@@ -577,9 +577,14 @@ test("rolling digits, calm-loader, serene focus/immersive theme orb, and smooth 
     assert.ok(wxml.includes("<calm-loader"), `${page}.wxml should use <calm-loader>`);
   }
 
-  // 2. focus page serene countdown transition & redesigned immersive mode
+  // 2. focus page serene countdown transition, auto-immersive on start, & redesigned immersive mode
   const focusJs = fs.readFileSync(path.join(mpRoot, "pages/focus/focus.js"), "utf8");
   assert.ok(focusJs.includes("timeAnimPhase"), "focus.js must track timeAnimPhase for smooth countdown transition");
+  assert.match(
+    focusJs,
+    /onToggleTimer\(\)\s*\{[\s\S]*?!this\.data\.immersive\s*&&\s*current\.mode\s*===\s*"focus"[\s\S]*?this\.enterImmersive\(\)/,
+    "focus.js onToggleTimer must automatically enter immersive mode when starting focus",
+  );
 
   const focusWxml = fs.readFileSync(path.join(mpRoot, "pages/focus/focus.wxml"), "utf8");
   assert.ok(!focusWxml.includes("digit-reel"), "focus.wxml should not use cluttered vertical digit-reel");
