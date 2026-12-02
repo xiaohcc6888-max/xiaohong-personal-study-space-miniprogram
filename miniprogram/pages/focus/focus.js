@@ -276,6 +276,8 @@ Page({
     if (current.isRunning) {
       this.applyTimerState(timerUtil.pauseTimer(current, Date.now()));
       wx.setKeepScreenOn({ keepScreenOn: false });
+    } else if (!this.data.immersive && current.mode === "focus") {
+      this.enterImmersive();
     } else {
       this.applyTimerState(timerUtil.startTimer(current, Date.now()));
       wx.setKeepScreenOn({ keepScreenOn: true });
