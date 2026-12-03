@@ -177,13 +177,13 @@
   z-index: 2 !important;
 }
 
-/* ── 25 / 45 / 60 分钟平滑滑动分段条 ── */
+/* ── 25 / 45 / 60 分钟 + 自定义平滑滑动分段条 ── */
 .preset-row {
   margin-top: 4rpx;
 }
 
 .preset-slider {
-  width: 33.3333%;
+  width: 25%;
   background: linear-gradient(135deg, var(--mp-accent-2) 0%, var(--mp-accent) 100%);
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -191,7 +191,62 @@
 .preset-chip {
   height: 68rpx;
   line-height: 68rpx;
+  font-size: 25rpx;
+}
+
+.custom-focus-panel {
+  margin-top: 16rpx;
+  padding: 18rpx 20rpx;
+  border-radius: 20rpx;
+  background: var(--mp-soft-bg);
+  border: 2rpx solid var(--mp-soft-border);
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.custom-quick-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10rpx;
+}
+
+.custom-quick-chip {
+  height: 58rpx;
+  line-height: 58rpx;
+  text-align: center;
+  border-radius: 14rpx;
+  background: var(--mp-ghost-bg);
+  border: 2rpx solid transparent;
+  color: var(--mp-muted);
+  font-size: 23rpx;
+  font-weight: 600;
+}
+
+.custom-quick-chip--active {
+  background: var(--mp-accent-soft);
+  border-color: var(--mp-accent-border);
+  color: var(--mp-accent);
+}
+
+.custom-input-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.custom-focus-input {
+  flex: 1;
+  height: 74rpx;
+}
+
+.custom-focus-btn,
+button.custom-focus-btn:not([size='mini']) {
+  width: 132rpx;
+  height: 74rpx;
+  padding: 0 12rpx;
   font-size: 26rpx;
+  flex-shrink: 0;
 }
 
 /* ── 倒计时简洁排版 + 轻柔淡入微移切换（对齐网页 .focus-time-enter） ── */
@@ -235,6 +290,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.dial-time--wide {
+  font-size: 74rpx;
+}
+
 .imm-time {
   margin: 10rpx 0 12rpx;
   font-size: 124rpx;
@@ -244,6 +303,10 @@
   color: #f7fbff;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 8rpx 28rpx rgba(4, 12, 24, 0.32);
+}
+
+.imm-time--wide {
+  font-size: 98rpx;
 }
 
 /* ── 常规专注圆盘（精细 6rpx 环弧 + 舒展留白） ── */

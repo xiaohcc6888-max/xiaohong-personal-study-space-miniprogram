@@ -1,9 +1,21 @@
 const { STORAGE_KEYS, readStorage, writeStorage } = require("./config");
 
 const FOCUS_PRESETS = [25, 45, 60];
+const EXAM_CUSTOM_PRESETS = [90, 120, 150, 180];
+const MIN_FOCUS_MINUTES = 5;
+const MAX_FOCUS_MINUTES = 240;
 const DEFAULT_FOCUS_MINUTES = 25;
 const DEFAULT_BREAK_MINUTES = 5;
 let _inFlightFlush = null;
+
+function isValidFocusMinutes(minutes) {
+  return (
+    typeof minutes === "number" &&
+    Number.isInteger(minutes) &&
+    minutes >= MIN_FOCUS_MINUTES &&
+    minutes <= MAX_FOCUS_MINUTES
+  );
+}
 
 function createSessionId(nowMs) {
   const ts = (nowMs || Date.now()).toString(36);
@@ -12,7 +24,7 @@ function createSessionId(nowMs) {
 }
 
 function createInitialState(focusMinutes, nowMs) {
-  const mins = FOCUS_PRESETS.includes(focusMinutes) ? focusMinutes : DEFAULT_FOCUS_MINUTES;
+  const mins = isValidFocusMinutes(focusMinutes) ? focusMinutes : DEFAULT_FOCUS_MINUTES;
   return {
     mode: "focus",
     round: 1,
@@ -47,7 +59,7 @@ function computeProgressPercent(state) {
 function isValidState(raw) {
   if (!raw || typeof raw !== "object") return false;
   if (raw.mode !== "focus" && raw.mode !== "break") return false;
-  if (!FOCUS_PRESETS.includes(raw.focusMinutes)) return false;
+  if (!isValidFocusMinutes(raw.focusMinutes)) return false;
   if (!Number.isInteger(raw.round) || raw.round < 1) return false;
   if (!Number.isInteger(raw.completed) || raw.completed < 0) return false;
   if (!Number.isInteger(raw.remaining) || raw.remaining < 0) return false;
@@ -166,7 +178,7 @@ function skipPhase(state, nowMs) {
 }
 
 function selectPreset(state, minutes, nowMs) {
-  if (!FOCUS_PRESETS.includes(minutes)) return state;
+  if (!isValidFocusMinutes(minutes)) return state;
   return Object.assign({}, state, {
     mode: "focus",
     focusMinutes: minutes,
@@ -187,7 +199,7 @@ function savePendingQueue(list) {
 }
 
 function enqueuePendingFocus(session) {
-  if (!session || !FOCUS_PRESETS.includes(session.durationMinutes) || !session.sessionId) return;
+  if (!session || !isValidFocusMinutes(session.durationMinutes) || !session.sessionId) return;
   const queue = loadPendingQueue();
   if (!queue.some((item) => item.sessionId === session.sessionId)) {
     queue.push({ durationMinutes: session.durationMinutes, sessionId: session.sessionId });
@@ -232,8 +244,12 @@ function flushPendingFocus(postFn) {
 
 module.exports = {
   FOCUS_PRESETS,
+  EXAM_CUSTOM_PRESETS,
+  MIN_FOCUS_MINUTES,
+  MAX_FOCUS_MINUTES,
   DEFAULT_FOCUS_MINUTES,
   DEFAULT_BREAK_MINUTES,
+  isValidFocusMinutes,
   createSessionId,
   createInitialState,
   secondsUntil,
