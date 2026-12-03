@@ -239,6 +239,31 @@
   word-break: break-word;
 }
 
+.agent-action-pill--link {
+  align-items: center;
+}
+
+.agent-action-jump {
+  flex-shrink: 0;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: var(--mp-card-bg);
+  border: 2rpx solid var(--mp-accent-border);
+  color: var(--mp-accent);
+  font-size: 20rpx;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.blk-quote {
+  padding: 10rpx 16rpx;
+  border-left: 6rpx solid var(--mp-accent);
+  border-radius: 0 12rpx 12rpx 0;
+  background: var(--mp-soft-bg);
+  color: var(--mp-muted);
+  font-size: 25rpx;
+}
+
 .blk-h1,
 .blk-h2 {
   font-size: 29rpx;

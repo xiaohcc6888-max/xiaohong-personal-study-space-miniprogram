@@ -65,6 +65,12 @@ function parseMarkdownBlocks(rawText) {
       continue;
     }
 
+    const quote = /^>\s*(.+)$/.exec(trimmed);
+    if (quote) {
+      blocks.push({ type: "quote", text: stripInlineMarkdown(quote[1]) });
+      continue;
+    }
+
     blocks.push({ type: "p", text: stripInlineMarkdown(trimmed) });
   }
 

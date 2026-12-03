@@ -6,16 +6,23 @@ const ambient = require("../../utils/ambient");
 const { STORAGE_KEYS, readStorage, writeStorage, removeStorage } = require("../../utils/config");
 const validate = require("../../utils/validate");
 const agentActions = require("../../utils/agent-actions");
+const timerUtil = require("../../utils/timer");
 
-const DEFAULT_SUGGESTIONS = ["今天先做什么", "帮我安排今晚", "帮我加一条今晚复习待办", "回顾一下昨天"];
+const DEFAULT_SUGGESTIONS = ["今天先做什么", "帮我安排今晚", "新建一个复习计划", "设一个2小时专注计时"];
 
 function decorateMessage(msg) {
+  const rawActions = Array.isArray(msg.actions) ? msg.actions : [];
+  const actions = rawActions.map((act) =>
+    Object.assign({}, act, {
+      hint: agentActions.getActionHint(act),
+    }),
+  );
   return {
     id: msg.id || `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     role: msg.role,
     content: msg.content || "",
     pending: Boolean(msg.pending),
-    actions: Array.isArray(msg.actions) ? msg.actions : [],
+    actions,
     blocks: msg.role === "assistant" && !msg.pending ? markdown.parseMarkdownBlocks(msg.content || "") : [],
   };
 }
@@ -233,7 +240,7 @@ Page({
         method: "POST",
         data: payload,
         dataType: "text",
-        timeout: 60000,
+        timeout: 90000,
       })
       .then((res) => {
         this._sendingLock = false;
@@ -355,6 +362,34 @@ Page({
           });
       },
     });
+  },
+
+  onTapAgentAction(e) {
+    const dataset = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    const ok = dataset.ok === true || dataset.ok === "true";
+    const target = dataset.target || "";
+    const planId = dataset.planId || "";
+    const minutes = Number(dataset.minutes);
+    if (!ok || !target) return;
+
+    if (target === "plan-detail" && planId) {
+      wx.navigateTo({ url: `/pages/plan-detail/plan-detail?id=${encodeURIComponent(planId)}` });
+      return;
+    }
+    if (target === "plans" || target === "plan-detail") {
+      wx.switchTab({ url: "/pages/plans/plans" });
+      return;
+    }
+    if (target === "schedule") {
+      wx.switchTab({ url: "/pages/schedule/schedule" });
+      return;
+    }
+    if (target === "focus") {
+      if (timerUtil.isValidFocusMinutes(minutes)) {
+        writeStorage(STORAGE_KEYS.AGENT_FOCUS_PRESET, { minutes, ts: Date.now() });
+      }
+      wx.switchTab({ url: "/pages/focus/focus" });
+    }
   },
 
   copyText(e) {

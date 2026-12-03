@@ -66,17 +66,42 @@ function decodeAgentActionsHeader(rawHeader) {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((item) => item && typeof item === "object" && item.label)
-      .map((item) => ({
-        tool: String(item.tool || ""),
-        ok: Boolean(item.ok),
-        label: String(item.label || ""),
-      }));
+      .map((item) => {
+        const out = {
+          tool: String(item.tool || ""),
+          ok: Boolean(item.ok),
+          label: String(item.label || ""),
+        };
+        if (typeof item.target === "string" && item.target) {
+          out.target = item.target;
+        }
+        if (typeof item.planId === "string" && item.planId) {
+          out.planId = item.planId;
+        }
+        if (typeof item.minutes === "number" && Number.isInteger(item.minutes)) {
+          out.minutes = item.minutes;
+        }
+        return out;
+      });
   } catch (e) {
     return [];
   }
 }
 
+/** 生成回执卡片右侧的直达提示文案 */
+function getActionHint(act) {
+  if (!act || !act.ok || !act.target) return "";
+  if (act.target === "plan-detail") return "查看计划 ›";
+  if (act.target === "plans") return "计划列表 ›";
+  if (act.target === "schedule") return "看课表 ›";
+  if (act.target === "focus") {
+    return typeof act.minutes === "number" ? "去专注 ›" : "看待办 ›";
+  }
+  return "";
+}
+
 module.exports = {
   decodeBase64Utf8,
   decodeAgentActionsHeader,
+  getActionHint,
 };

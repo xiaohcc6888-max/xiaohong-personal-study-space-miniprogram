@@ -408,6 +408,13 @@ def study_snapshot(session,uid,include_week=False):
         todo_summary+="（已完成："+"、".join(done_todos)+"）"
     lines.append("今日待办："+todo_summary)
     lines.append(f"今天已完成 {finished_between(midnight,next_midnight)} 项，专注 {focus_between(midnight,next_midnight)} 分钟；昨天完成 {finished_between(yesterday_midnight,midnight)} 项，专注 {focus_between(yesterday_midnight,midnight)} 分钟。")
+    if include_week:
+        dec_tbl=tables["AgentDecision"]
+        recent_decs=[dict(r) for r in session.execute(select(dec_tbl).where(dec_tbl.c.userId==uid,dec_tbl.c.status=="executed").order_by(dec_tbl.c.createdAt.desc()).limit(3)).mappings()]
+        if recent_decs:
+            dec_notes=[f"{(d['createdAt']+timedelta(hours=8)).strftime('%H:%M')} {d['reason']}" for d in recent_decs if d.get("createdAt") and d.get("reason")]
+            if dec_notes:
+                lines.append("最近智能体已执行操作："+"；".join(dec_notes))
     return "\n".join(lines)
 
 
@@ -814,6 +821,8 @@ def companion_context(auth=Depends(current),session=Depends(db)):
     focus_today=sum(r["totalMinutes"] for r in focus if r["checkinId"] and r["checkinId"].startswith("focus-") and today_start<=r["date"]<tomorrow_start)
     focus_yesterday=sum(r["totalMinutes"] for r in focus if r["checkinId"] and r["checkinId"].startswith("focus-") and yesterday_start<=r["date"]<today_start)
     plan_rows=user_rows(session,"Plan",uid)
+    todos_list=user_rows(session,"Todo",uid)
+    todo_pending_count=sum(not t.get("completed") for t in todos_list)
     plan_summaries=[]
     for plan in plan_rows:
         tasks=[task for task in all_tasks if task["planId"]==plan["id"]]
@@ -827,13 +836,14 @@ def companion_context(auth=Depends(current),session=Depends(db)):
             "courses": courses,
             "pendingTasks": pending[:8],
             "pendingCount": len(pending),
+            "todoPendingCount": todo_pending_count,
             "completedCount": len(done_today),
             "focusMinutes": round(focus_today),
         },
         "yesterday": {"completedCount": len(done_yesterday), "focusMinutes": round(focus_yesterday)},
         "plans": plan_summaries,
         "documentCount": len(user_rows(session,"Document",uid)),
-        "suggestions": ["回顾一下昨天", "今天先做什么", "帮我安排今晚", "问我一个问题"],
+        "suggestions": ["今天先做什么", "帮我安排今晚", "新建一个复习计划", "设一个2小时专注计时"],
     })
 
 
@@ -1003,6 +1013,7 @@ def ai_chat(data: AiChatInput,auth=Depends(current),session=Depends(db)):
             "record": record,
             "sync_tasks": sync_tasks,
             "plan_hash": plan_hash,
+            "parse_task_order": parse_task_schedule_order,
             "now": now,
             "cache": cache,
         }
@@ -1024,6 +1035,38 @@ def ai_chat(data: AiChatInput,auth=Depends(current),session=Depends(db)):
                     raise HTTPException(504, "AI 响应超时，请稍后重试")
                 except httpx.HTTPError:
                     raise HTTPException(502, "AI 服务连接失败，请检查 API 地址")
+
+            def _exec_native_tool_calls(tool_calls, msg_assistant, base_messages):
+                actions_out = []
+                tool_result_msgs = []
+                for tc in tool_calls[: agent_tools.MAX_ACTIONS_PER_TURN]:
+                    fn = tc.get("function") or {}
+                    res_obj = agent_tools.execute_agent_tool(session, user_id, fn.get("name"), fn.get("arguments"), agent_helpers)
+                    actions_out.append(res_obj)
+                    tool_result_msgs.append({
+                        "role": "tool",
+                        "tool_call_id": tc.get("id") or f"call_{len(tool_result_msgs)}",
+                        "content": json.dumps(res_obj, ensure_ascii=False),
+                    })
+                followup_messages = (
+                    base_messages
+                    + [msg_assistant]
+                    + tool_result_msgs
+                    + [{
+                        "role": "system",
+                        "content": "请根据工具实际返回结果用简洁中文向用户确认，准确说明写入的计划名称/待办名或失败原因，并提示可点击上方操作回执卡片直达对应页面。",
+                    }]
+                )
+                reply = ""
+                try:
+                    resp2 = post_chat({"model": model, "messages": followup_messages, "temperature": 0.4, "max_tokens": 1400, "stream": False})
+                    if resp2.status_code < 400:
+                        reply = (((resp2.json().get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+                except HTTPException:
+                    reply = ""
+                if not reply:
+                    reply = "已为你处理完成：\n" + "\n".join(f"- {a['label']}" for a in actions_out)
+                return actions_out, reply
 
             first_payload = {
                 "model": model,
@@ -1055,31 +1098,54 @@ def ai_chat(data: AiChatInput,auth=Depends(current),session=Depends(db)):
                 msg1 = ((resp1.json().get("choices") or [{}])[0].get("message") or {})
                 tool_calls = msg1.get("tool_calls") or []
                 if tool_calls:
-                    tool_result_msgs = []
-                    for tc in tool_calls[: agent_tools.MAX_ACTIONS_PER_TURN]:
-                        fn = tc.get("function") or {}
-                        res_obj = agent_tools.execute_agent_tool(session, user_id, fn.get("name"), fn.get("arguments"), agent_helpers)
-                        executed_actions.append(res_obj)
-                        tool_result_msgs.append({
-                            "role": "tool",
-                            "tool_call_id": tc.get("id") or f"call_{len(tool_result_msgs)}",
-                            "content": json.dumps(res_obj, ensure_ascii=False),
-                        })
-                    followup_messages = prompt_messages + [msg1] + tool_result_msgs
-                    try:
-                        resp2 = post_chat({"model": model, "messages": followup_messages, "temperature": 0.5, "max_tokens": 1400, "stream": False})
-                        if resp2.status_code < 400:
-                            answer = (((resp2.json().get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
-                    except HTTPException:
-                        answer = ""
-                    if not answer:
-                        answer = "已为你处理完成：\n" + "\n".join(f"- {a['label']}" for a in executed_actions)
+                    executed_actions, answer = _exec_native_tool_calls(tool_calls, msg1, prompt_messages)
                 else:
                     raw_content = str(msg1.get("content") or "").strip()
                     clean_text, parsed_calls = agent_tools.extract_fallback_actions(raw_content)
                     for call in parsed_calls[: agent_tools.MAX_ACTIONS_PER_TURN]:
                         executed_actions.append(agent_tools.execute_agent_tool(session, user_id, call["tool"], call.get("args"), agent_helpers))
                     answer = clean_text or ("已为你处理完成：\n" + "\n".join(f"- {a['label']}" for a in executed_actions) if executed_actions else "")
+
+                # 防幻觉纠偏：未执行任何工具却声称写入成功，或用户明确指令被漏调工具时，自动重试一次
+                if not executed_actions and agent_tools.detect_unverified_write_claim(messages[-1].content, answer):
+                    retry_messages = prompt_messages + [{
+                        "role": "system",
+                        "content": (
+                            "【系统纠偏】你刚才没有调用任何工具函数（tool_calls 为空），因此数据库没有任何改动。"
+                            "如果用户要求新建计划/添加或修改任务/记待办/加课/设专注计时，请立即调用对应的 tool（不要只用纯文本回复）；"
+                            "如果属于禁止操作（如删除），请直接礼貌拒绝；严禁虚构「已写入/加好了」。"
+                        ),
+                    }]
+                    retry_payload = {
+                        "model": model,
+                        "messages": retry_messages,
+                        "temperature": 0.2,
+                        "max_tokens": 1600,
+                        "stream": False,
+                        "tools": agent_tools.TOOL_DEFINITIONS,
+                        "tool_choice": "auto",
+                    }
+                    try:
+                        resp_retry = post_chat(retry_payload)
+                        if resp_retry.status_code < 400:
+                            msg_retry = ((resp_retry.json().get("choices") or [{}])[0].get("message") or {})
+                            retry_calls = msg_retry.get("tool_calls") or []
+                            if retry_calls:
+                                executed_actions, answer = _exec_native_tool_calls(retry_calls, msg_retry, retry_messages)
+                            else:
+                                retry_raw = str(msg_retry.get("content") or "").strip()
+                                clean_retry, parsed_retry = agent_tools.extract_fallback_actions(retry_raw)
+                                for call in parsed_retry[: agent_tools.MAX_ACTIONS_PER_TURN]:
+                                    executed_actions.append(agent_tools.execute_agent_tool(session, user_id, call["tool"], call.get("args"), agent_helpers))
+                                if executed_actions:
+                                    answer = clean_retry or ("已为你处理完成：\n" + "\n".join(f"- {a['label']}" for a in executed_actions))
+                                elif clean_retry:
+                                    answer = clean_retry
+                    except HTTPException:
+                        pass
+
+                    if not executed_actions and agent_tools.FAKE_WRITE_CLAIM_RE.search(agent_tools.NEGATED_CLAIM_RE.sub("", answer or "")):
+                        answer = "⚠️ 本轮未触发实际数据写入（未执行工具操作），以下仅为建议内容；你可以补充更具体的名称或重试：\n\n" + answer
 
             answer = answer or "AI 暂时没有返回内容，请再试一次。"
         finally:

@@ -544,6 +544,218 @@ class MigrationTests(unittest.TestCase):
         self.assertTrue(actions[0]['ok'])
         self.assertEqual([t['title'] for t in self.a.get('/api/todos').json()['todos']], ['背50个六级核心词'])
 
+    def test_ai_agent_create_plan_update_task_and_prepare_focus(self):
+        import base64
+        import json as _json
+
+        resp1 = MagicMock(status_code=200)
+        resp1.json.return_value = {
+            'choices': [{
+                'message': {
+                    'role': 'assistant',
+                    'content': '',
+                    'tool_calls': [
+                        {
+                            'id': 'cp1',
+                            'type': 'function',
+                            'function': {
+                                'name': 'create_plan',
+                                'arguments': _json.dumps({
+                                    'name': '英语六级真题冲刺',
+                                    'goal': '每周完成两套真题并复盘',
+                                    'tasks': [
+                                        '第1周 周四（19:00-20:00）：完成一套六级听力精听',
+                                        '第1周 周六（上午）：限时写作与译文订正',
+                                    ],
+                                }),
+                            },
+                        },
+                        {
+                            'id': 'pf1',
+                            'type': 'function',
+                            'function': {
+                                'name': 'prepare_focus',
+                                'arguments': _json.dumps({'minutes': 120, 'topic': '英语六级模考'}),
+                            },
+                        },
+                    ],
+                },
+            }],
+        }
+        resp2 = MagicMock(status_code=200)
+        resp2.json.return_value = {'choices': [{'message': {'role': 'assistant', 'content': '已新建计划「英语六级真题冲刺」并准备好 120 分钟专注计时。'}}]}
+        mock_client = MagicMock()
+        mock_client.post.side_effect = [resp1, resp2]
+
+        with patch.dict(os.environ, {'AI_BASE_URL': 'https://ai.example/v1', 'AI_MODEL': 'agnes-test', 'AI_API_KEY': 'test-key'}):
+            with patch.object(main.httpx, 'Client', return_value=mock_client):
+                res = self.a.post(
+                    '/api/ai',
+                    json={
+                        'messages': [{'role': 'user', 'content': '给我建一个英语六级真题冲刺计划，并准备2小时专注计时'}],
+                        'studioContext': {'kind': 'companion', 'enableAgent': True},
+                    },
+                )
+        self.assertEqual(res.status_code, 200, res.text)
+        actions = _json.loads(base64.b64decode(res.headers.get('X-Agent-Actions')).decode('utf-8'))
+        self.assertEqual([a['tool'] for a in actions], ['create_plan', 'prepare_focus'])
+        self.assertEqual(actions[0]['target'], 'plan-detail')
+        plan_id = actions[0]['planId']
+        self.assertTrue(plan_id)
+        self.assertEqual(actions[1]['target'], 'focus')
+        self.assertEqual(actions[1]['minutes'], 120)
+
+        # prepare_focus must never forge StudyRecord rows
+        self.assertEqual(self.a.get('/api/views/statistics').json()['focusRecords'], [])
+
+        # Verify batch add_plan_task (array + dedup), duplicate create_plan rejection, update_plan_task & update_todo
+        self.a.post('/api/todos', json={'title': '背单词 30 分钟'})
+        resp_batch_1 = MagicMock(status_code=200)
+        resp_batch_1.json.return_value = {
+            'choices': [{
+                'message': {
+                    'role': 'assistant',
+                    'tool_calls': [
+                        {
+                            'id': 'dup_cp',
+                            'type': 'function',
+                            'function': {'name': 'create_plan', 'arguments': _json.dumps({'name': '英语六级真题冲刺', 'goal': '重复测试'})},
+                        },
+                        {
+                            'id': 'bat1',
+                            'type': 'function',
+                            'function': {
+                                'name': 'add_plan_task',
+                                'arguments': _json.dumps({
+                                    'plan_name': '英语六级真题冲刺',
+                                    'tasks': [
+                                        '第1周 周四（19:00-20:00）：完成一套六级听力精听',
+                                        '第2周 周一（晚上）：精读真题阅读两篇',
+                                    ],
+                                }),
+                            },
+                        },
+                        {
+                            'id': 'upd1',
+                            'type': 'function',
+                            'function': {
+                                'name': 'update_plan_task',
+                                'arguments': _json.dumps({
+                                    'plan_name': '英语六级真题冲刺',
+                                    'task_keyword': '听力精听',
+                                    'new_title': '第1周 周五：限时完成一套六级真题听力',
+                                }),
+                            },
+                        },
+                        {
+                            'id': 'utd1',
+                            'type': 'function',
+                            'function': {
+                                'name': 'update_todo',
+                                'arguments': _json.dumps({'keyword': '背单词', 'new_title': '背六级高频词 50 个'}),
+                            },
+                        },
+                    ],
+                },
+            }],
+        }
+        resp_batch_2 = MagicMock(status_code=200)
+        resp_batch_2.json.return_value = {'choices': [{'message': {'role': 'assistant', 'content': '已完成计划任务增改与待办更新。'}}]}
+        mock_client_2 = MagicMock()
+        mock_client_2.post.side_effect = [resp_batch_1, resp_batch_2]
+
+        with patch.dict(os.environ, {'AI_BASE_URL': 'https://ai.example/v1', 'AI_MODEL': 'agnes-test', 'AI_API_KEY': 'test-key'}):
+            with patch.object(main.httpx, 'Client', return_value=mock_client_2):
+                res2 = self.a.post(
+                    '/api/ai',
+                    json={
+                        'messages': [{'role': 'user', 'content': '把听力任务改到周五，再加一条下周阅读任务，并把背单词待办改成50个'}],
+                        'studioContext': {'kind': 'companion', 'enableAgent': True},
+                    },
+                )
+        self.assertEqual(res2.status_code, 200, res2.text)
+        actions2 = _json.loads(base64.b64decode(res2.headers.get('X-Agent-Actions')).decode('utf-8'))
+        self.assertFalse(actions2[0]['ok'])  # duplicate plan rejected
+        self.assertTrue(actions2[1]['ok'])
+        self.assertTrue(actions2[2]['ok'])
+        self.assertTrue(actions2[3]['ok'])
+
+        plan_tasks = self.a.get(f'/api/plans/{plan_id}/tasks').json()['tasks']
+        titles = [t['title'] for t in plan_tasks]
+        self.assertEqual(len(titles), 3)
+        self.assertIn('第1周 周五：限时完成一套六级真题听力', titles)
+        self.assertIn('第2周 周一（晚上）：精读真题阅读两篇', titles)
+        plan_doc = self.a.get(f'/api/plans/{plan_id}').json()['document']
+        self.assertIn('第1周 周五：限时完成一套六级真题听力', plan_doc)
+        todos = self.a.get('/api/todos').json()['todos']
+        self.assertEqual([t['title'] for t in todos], ['背六级高频词 50 个'])
+
+    def test_ai_agent_anti_hallucination_retry_and_fallback_warning(self):
+        import base64
+        import json as _json
+
+        # Case 1: first turn omits tool_calls and hallucinates success -> retry succeeds with create_plan
+        r1 = MagicMock(status_code=200)
+        r1.json.return_value = {'choices': [{'message': {'role': 'assistant', 'content': '加好了，已经写进新计划。'}}]}
+        r2 = MagicMock(status_code=200)
+        r2.json.return_value = {
+            'choices': [{
+                'message': {
+                    'role': 'assistant',
+                    'content': '',
+                    'tool_calls': [{
+                        'id': 'retry_cp',
+                        'type': 'function',
+                        'function': {
+                            'name': 'create_plan',
+                            'arguments': _json.dumps({'name': '英语真题专项', 'goal': '完成真题训练', 'tasks': ['第1周 周五：完成阅读真题一套']}),
+                        },
+                    }],
+                },
+            }],
+        }
+        r3 = MagicMock(status_code=200)
+        r3.json.return_value = {'choices': [{'message': {'role': 'assistant', 'content': '已真正帮你新建计划「英语真题专项」。'}}]}
+        mock_retry_ok = MagicMock()
+        mock_retry_ok.post.side_effect = [r1, r2, r3]
+
+        with patch.dict(os.environ, {'AI_BASE_URL': 'https://ai.example/v1', 'AI_MODEL': 'agnes-test', 'AI_API_KEY': 'test-key'}):
+            with patch.object(main.httpx, 'Client', return_value=mock_retry_ok):
+                res_ok = self.a.post(
+                    '/api/ai',
+                    json={
+                        'messages': [{'role': 'user', 'content': '给我建立一个全新的计划，叫英语真题专项'}],
+                        'studioContext': {'kind': 'companion', 'enableAgent': True},
+                    },
+                )
+        self.assertEqual(res_ok.status_code, 200, res_ok.text)
+        self.assertEqual(mock_retry_ok.post.call_count, 3)
+        actions_ok = _json.loads(base64.b64decode(res_ok.headers.get('X-Agent-Actions')).decode('utf-8'))
+        self.assertEqual(actions_ok[0]['tool'], 'create_plan')
+        self.assertTrue(any(p['name'] == '英语真题专项' for p in self.a.get('/api/plans').json()['plans']))
+
+        # Case 2: model refuses tool calls on both turns -> prepend honest warning instead of silent lie
+        f1 = MagicMock(status_code=200)
+        f1.json.return_value = {'choices': [{'message': {'role': 'assistant', 'content': '已为你加入计划「不存在的计划」。'}}]}
+        f2 = MagicMock(status_code=200)
+        f2.json.return_value = {'choices': [{'message': {'role': 'assistant', 'content': '加好了，写进「六级计划」了。'}}]}
+        mock_retry_fail = MagicMock()
+        mock_retry_fail.post.side_effect = [f1, f2]
+
+        with patch.dict(os.environ, {'AI_BASE_URL': 'https://ai.example/v1', 'AI_MODEL': 'agnes-test', 'AI_API_KEY': 'test-key'}):
+            with patch.object(main.httpx, 'Client', return_value=mock_retry_fail):
+                res_warn = self.a.post(
+                    '/api/ai',
+                    json={
+                        'messages': [{'role': 'user', 'content': '帮我加一条复习任务'}],
+                        'studioContext': {'kind': 'companion', 'enableAgent': True},
+                    },
+                )
+        self.assertEqual(res_warn.status_code, 200, res_warn.text)
+        self.assertIn('未触发实际数据写入', res_warn.text)
+        self.assertFalse(res_warn.headers.get('X-Agent-Actions'))
+        self.assertEqual(mock_retry_fail.post.call_count, 2)
+
 
 class CacheTests(unittest.TestCase):
     def test_redis_isolation_invalidation_and_shared_limit(self):
