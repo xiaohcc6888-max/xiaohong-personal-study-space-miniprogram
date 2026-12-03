@@ -192,9 +192,29 @@ test("pomodoro timer state machine, deadline recovery, and pending sync queue", 
   assert.equal(timer.formatCountdown(st.remaining), "25:00");
   assert.equal(timer.computeProgressPercent(st), 0);
 
-  // Invalid preset is ignored
-  st = timer.selectPreset(st, 15, t0);
+  // Invalid preset is ignored, while custom 5-240 minute durations (e.g. 120-min exam) work
+  assert.equal(timer.isValidFocusMinutes(5), true);
+  assert.equal(timer.isValidFocusMinutes(120), true);
+  assert.equal(timer.isValidFocusMinutes(240), true);
+  assert.equal(timer.isValidFocusMinutes(4), false);
+  assert.equal(timer.isValidFocusMinutes(241), false);
+  assert.equal(timer.isValidFocusMinutes(12.5), false);
+
+  st = timer.selectPreset(st, 3, t0);
   assert.equal(st.focusMinutes, 25);
+  st = timer.selectPreset(st, 120, t0);
+  assert.equal(st.focusMinutes, 120);
+  assert.equal(st.remaining, 7200);
+  assert.equal(timer.formatCountdown(st.remaining), "120:00");
+  timer.enqueuePendingFocus({ durationMinutes: 120, sessionId: "focus-exam-120" });
+  assert.equal(memStore.get(config.STORAGE_KEYS.PENDING_FOCUS).length, 1);
+  memStore.delete(config.STORAGE_KEYS.PENDING_FOCUS);
+
+  const focusWxmlSrc = fs.readFileSync(path.join(MP_ROOT, "pages/focus/focus.wxml"), "utf8");
+  const focusJsSrc = fs.readFileSync(path.join(MP_ROOT, "pages/focus/focus.js"), "utf8");
+  assert.ok(focusWxmlSrc.includes("custom-focus-panel") && focusWxmlSrc.includes("onApplyCustomMinutes"), "focus.wxml must include custom duration UI");
+  assert.ok(focusJsSrc.includes("applyCustomFocusMinutes"), "focus.js must handle custom duration validation and selection");
+
   st = timer.selectPreset(st, 45, t0);
   assert.equal(st.focusMinutes, 45);
   assert.equal(st.remaining, 2700);

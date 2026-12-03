@@ -766,7 +766,7 @@ def remove_document(key:str,auth=Depends(current),session=Depends(db)):
 @app.post("/api/focus/sessions")
 def focus_record(data:dict,auth=Depends(current),session=Depends(db)):
     uid=auth["user"]["id"];duration=data.get("durationMinutes");key=data.get("sessionId","")
-    if not isinstance(duration,int) or duration not in (25,45,60) or not isinstance(key,str) or not key.startswith("focus-") or len(key)>100:raise HTTPException(400,"专注记录格式不正确")
+    if isinstance(duration,bool) or not isinstance(duration,int) or duration<5 or duration>240 or not isinstance(key,str) or not key.startswith("focus-") or len(key)>100:raise HTTPException(400,"专注时长需为 5-240 分钟的整数")
     # Per-user row lock + DB unique constraint (userId, checkinId) guarantee strict idempotency under concurrency.
     u=tables["User"];session.execute(select(u.c.id).where(u.c.id==uid).with_for_update())
     old=record(session,"StudyRecord",userId=uid,checkinId=key)

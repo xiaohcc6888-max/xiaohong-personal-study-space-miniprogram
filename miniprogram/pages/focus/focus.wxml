@@ -40,7 +40,7 @@
             <text class="imm-status-text">第 {{timer.round}} 轮 · {{timer.mode === 'focus' ? '沉浸专注' : '短暂休息'}}</text>
           </view>
 
-          <text class="imm-time {{timeAnimPhase === 1 ? 'time-glide-a' : (timeAnimPhase === 2 ? 'time-glide-b' : '')}}">{{countdownText}}</text>
+          <text class="imm-time {{countdownText.length >= 6 ? 'imm-time--wide' : ''}} {{timeAnimPhase === 1 ? 'time-glide-a' : (timeAnimPhase === 2 ? 'time-glide-b' : '')}}">{{countdownText}}</text>
 
           <text class="imm-pct">{{progressPercent}}%</text>
         </view>
@@ -128,12 +128,45 @@
           <view
             wx:for="{{presets}}"
             wx:key="*this"
-            class="seg-item preset-chip {{timer.focusMinutes === item ? 'seg-item--active preset-chip--active' : ''}}"
+            class="seg-item preset-chip {{!isCustomPreset && timer.focusMinutes === item ? 'seg-item--active preset-chip--active' : ''}}"
             data-minutes="{{item}}"
             catchtap="onSelectPreset"
           >
             {{item}} 分钟
           </view>
+          <view
+            class="seg-item preset-chip {{isCustomPreset || showCustomPanel ? 'seg-item--active preset-chip--active' : ''}}"
+            catchtap="onOpenCustomPreset"
+          >
+            {{isCustomPreset ? timer.focusMinutes + ' 分' : '自定义'}}
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{showCustomPanel}}" class="custom-focus-panel">
+        <view class="custom-quick-row">
+          <view
+            wx:for="{{customPresets}}"
+            wx:key="*this"
+            class="custom-quick-chip {{timer.focusMinutes === item ? 'custom-quick-chip--active' : ''}}"
+            data-minutes="{{item}}"
+            catchtap="onPickCustomQuick"
+          >
+            {{item}} 分
+          </view>
+        </view>
+        <view class="custom-input-row">
+          <input
+            class="field-input custom-focus-input"
+            type="number"
+            maxlength="3"
+            value="{{customMinutesInput}}"
+            placeholder="5–240 分钟（如 120）"
+            confirm-type="done"
+            bindinput="onCustomMinutesInput"
+            bindconfirm="onApplyCustomMinutes"
+          />
+          <button class="btn-primary custom-focus-btn" hover-class="tap-bounce" catchtap="onApplyCustomMinutes">确定</button>
         </view>
       </view>
 
@@ -149,7 +182,7 @@
           <view class="dial-ring {{timer.isRunning ? 'dial-ring--active' : ''}}">
             <text class="dial-phase">第 {{timer.round}} 轮 · {{timer.mode === 'focus' ? '专注' : '休息'}}</text>
 
-            <text class="dial-time {{timeAnimPhase === 1 ? 'time-glide-a' : (timeAnimPhase === 2 ? 'time-glide-b' : '')}}">{{countdownText}}</text>
+            <text class="dial-time {{countdownText.length >= 6 ? 'dial-time--wide' : ''}} {{timeAnimPhase === 1 ? 'time-glide-a' : (timeAnimPhase === 2 ? 'time-glide-b' : '')}}">{{countdownText}}</text>
 
             <text class="dial-hint">{{timer.isRunning ? '计时进行中，切换页面不会中断' : (timer.mode === 'break' ? '点击下方开始休息' : '点击下方开始专注')}}</text>
           </view>

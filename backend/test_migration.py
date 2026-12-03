@@ -324,6 +324,19 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(dups.count(False), 1)
         self.assertEqual(dups.count(True), 7)
 
+    def test_focus_custom_duration_validation(self):
+        for mins, sid in [(5, 'focus-min-5'), (120, 'focus-exam-120'), (240, 'focus-max-240')]:
+            r = self.a.post('/api/focus/sessions', json={'sessionId': sid, 'durationMinutes': mins})
+            self.assertEqual(r.status_code, 200, r.text)
+            self.assertTrue(r.json()['ok'])
+        stats = self.a.get('/api/views/statistics').json()
+        recorded = sorted(rec['totalMinutes'] for rec in stats['focusRecords'])
+        self.assertEqual(recorded, [5, 120, 240])
+
+        for bad_val, tag in [(0, 'zero'), (4, 'lt5'), (241, 'gt240'), (True, 'bool'), (25.5, 'float'), ('120', 'str')]:
+            r_bad = self.a.post('/api/focus/sessions', json={'sessionId': f'focus-bad-{tag}', 'durationMinutes': bad_val})
+            self.assertEqual(r_bad.status_code, 400, f'Expected 400 for {bad_val}, got {r_bad.status_code}')
+
     def test_task_sync_parses_and_orders_week_day(self):
         doc = (
             "# 六级冲刺计划\n\n## 任务安排\n"

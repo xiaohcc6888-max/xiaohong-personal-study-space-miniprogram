@@ -28,7 +28,11 @@ Page({
     pageActive: true,
 
     presets: timerUtil.FOCUS_PRESETS,
+    customPresets: timerUtil.EXAM_CUSTOM_PRESETS,
     presetIndex: 0,
+    isCustomPreset: false,
+    showCustomPanel: false,
+    customMinutesInput: "120",
     timeAnimPhase: 0,
     completedDots: [],
     timer: timerUtil.createInitialState(timerUtil.DEFAULT_FOCUS_MINUTES),
@@ -182,6 +186,7 @@ Page({
     const pct = timerUtil.computeProgressPercent(state);
     const clampedPct = Math.max(0, Math.min(100, pct));
     const idx = timerUtil.FOCUS_PRESETS.indexOf(Number(state.focusMinutes));
+    const isCustomPreset = idx < 0;
     const dotCount = Math.min(Math.max(0, Number(state.completed) || 0), 8);
     const completedDots = [];
     for (let i = 0; i < dotCount; i += 1) {
@@ -189,7 +194,8 @@ Page({
     }
     const nextData = {
       timer: state,
-      presetIndex: idx >= 0 ? idx : 0,
+      presetIndex: isCustomPreset ? 3 : idx,
+      isCustomPreset,
       completedDots,
       countdownText: timerUtil.formatCountdown(state.remaining),
       progressPercent: pct,
@@ -263,12 +269,59 @@ Page({
 
   onSelectPreset(e) {
     const minutes = Number(e.currentTarget.dataset.minutes);
-    if (minutes === this.data.timer.focusMinutes) return;
     if (this.data.timer.isRunning) {
       wx.showToast({ title: "请先暂停再切换时长", icon: "none" });
       return;
     }
+    if (this.data.showCustomPanel) {
+      this.setData({ showCustomPanel: false });
+    }
+    if (minutes === this.data.timer.focusMinutes) return;
     this.applyTimerState(timerUtil.selectPreset(this.data.timer, minutes, Date.now()), true);
+  },
+
+  onOpenCustomPreset() {
+    if (this.data.timer.isRunning) {
+      wx.showToast({ title: "请先暂停再切换时长", icon: "none" });
+      return;
+    }
+    const nextOpen = !this.data.showCustomPanel;
+    const prefill = String(this.data.isCustomPreset ? this.data.timer.focusMinutes : 120);
+    this.setData({
+      showCustomPanel: nextOpen,
+      customMinutesInput: prefill,
+    });
+  },
+
+  onCustomMinutesInput(e) {
+    this.setData({ customMinutesInput: e.detail.value });
+  },
+
+  onPickCustomQuick(e) {
+    const minutes = Number(e.currentTarget.dataset.minutes);
+    this.applyCustomFocusMinutes(minutes);
+  },
+
+  onApplyCustomMinutes() {
+    const raw = String(this.data.customMinutesInput || "").trim();
+    const minutes = /^\d+$/.test(raw) ? Number(raw) : NaN;
+    this.applyCustomFocusMinutes(minutes);
+  },
+
+  applyCustomFocusMinutes(minutes) {
+    if (this.data.timer.isRunning) {
+      wx.showToast({ title: "请先暂停再切换时长", icon: "none" });
+      return;
+    }
+    if (!timerUtil.isValidFocusMinutes(minutes)) {
+      wx.showToast({ title: "请输入 5–240 分钟的整数", icon: "none" });
+      return;
+    }
+    this.applyTimerState(timerUtil.selectPreset(this.data.timer, minutes, Date.now()), true);
+    this.setData({
+      showCustomPanel: false,
+      customMinutesInput: String(minutes),
+    });
   },
 
   onToggleTimer() {
