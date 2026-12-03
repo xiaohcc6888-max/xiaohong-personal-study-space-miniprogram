@@ -1112,10 +1112,32 @@ test("ai study agent action header decoding, enableAgent flag, and receipt card 
   assert.deepEqual(agentActions.decodeAgentActionsHeader("not-valid-base64!!!"), []);
   assert.deepEqual(agentActions.decodeAgentActionsHeader(Buffer.from("{}", "utf8").toString("base64")), []);
 
+  // Extended navigation metadata & hint helpers
+  const extended = [
+    { tool: "create_plan", ok: true, label: "已新建计划「英语六级真题冲刺」（含 3 项任务）", target: "plan-detail", planId: "plan-123" },
+    { tool: "prepare_focus", ok: true, label: "已准备好 120 分钟专注计时", target: "focus", minutes: 120 },
+  ];
+  const extEncoded = Buffer.from(JSON.stringify(extended), "utf8").toString("base64");
+  const extDecoded = agentActions.decodeAgentActionsHeader(extEncoded);
+  assert.deepEqual(extDecoded, extended);
+  assert.equal(agentActions.getActionHint(extDecoded[0]), "查看计划 ›");
+  assert.equal(agentActions.getActionHint(extDecoded[1]), "去专注 ›");
+  assert.equal(agentActions.getActionHint({ tool: "add_todo", ok: true, label: "ok", target: "focus" }), "看待办 ›");
+
+  const quoteBlocks = markdown.parseMarkdownBlocks("> 本周内完成一套真题\n正文内容");
+  assert.equal(quoteBlocks[0].type, "quote");
+  assert.equal(quoteBlocks[0].text, "本周内完成一套真题");
+
   const aiJs = readMp("pages/ai/ai.js");
   assert.ok(aiJs.includes("enableAgent: true"), "ai.js must enable controlled study agent actions");
   assert.ok(aiJs.includes("X-Agent-Actions"), "ai.js must read X-Agent-Actions header");
+  assert.ok(aiJs.includes("onTapAgentAction") && aiJs.includes("AGENT_FOCUS_PRESET"), "ai.js must support clickable receipt navigation and focus handoff");
 
   const aiWxml = readMp("pages/ai/ai.wxml");
   assert.ok(aiWxml.includes("agent-actions-box") && aiWxml.includes("agent-action-pill"), "ai.wxml must render agent execution receipt cards");
+  assert.ok(aiWxml.includes("onTapAgentAction") && aiWxml.includes("blk.type === 'quote'"), "ai.wxml must bind receipt click navigation and quote block rendering");
+  assert.ok(aiWxml.includes("todoPendingCount"), "ai.wxml must render todoPendingCount pill");
+
+  const focusJs = readMp("pages/focus/focus.js");
+  assert.ok(focusJs.includes("applyAgentFocusPresetIfNeeded") && focusJs.includes("AGENT_FOCUS_PRESET"), "focus.js must consume AI focus duration presets");
 });

@@ -10,7 +10,7 @@
     <view class="ai-top anim-enter">
       <view class="ai-top-row">
         <view class="ai-head-left">
-          <text class="eyebrow">学习伙伴 · 可直接帮你记待办、改计划与加课表</text>
+          <text class="eyebrow">学习伙伴 · 可直接建计划、改任务、记待办与设专注</text>
           <text class="ai-conv-title">{{activeTitle}}</text>
         </view>
         <view class="ai-top-actions">
@@ -25,7 +25,8 @@
 
       <view wx:if="{{context && context.today}}" class="ctx-pills">
         <text class="ctx-pill">今日课程 {{context.today.courses.length}} 门</text>
-        <text class="ctx-pill">待办 {{context.today.pendingCount}} 项</text>
+        <text class="ctx-pill">今日待办 {{context.today.todoPendingCount != null ? context.today.todoPendingCount : 0}} 项</text>
+        <text class="ctx-pill">计划任务 {{context.today.pendingCount}} 项</text>
         <text class="ctx-pill">今日专注 {{context.today.focusMinutes}} 分</text>
       </view>
     </view>
@@ -46,7 +47,7 @@
 
       <view wx:elif="{{!messages.length && !sending}}" class="welcome-box">
         <text class="welcome-title">今天想先推进哪件事？</text>
-        <text class="welcome-desc">我会结合你的课表与计划给建议，也可以直接帮你添加待办、勾选任务或记录课程。</text>
+        <text class="welcome-desc">我会结合课表与计划给建议，也可以直接帮你新建学习计划、修改任务、添加待办或预设专注时长。</text>
 
         <view class="chip-grid">
           <view
@@ -90,16 +91,24 @@
                     wx:for="{{item.actions}}"
                     wx:for-item="act"
                     wx:key="index"
-                    class="agent-action-pill {{act.ok ? 'agent-action-pill--ok' : 'agent-action-pill--err'}}"
+                    class="agent-action-pill {{act.ok ? 'agent-action-pill--ok' : 'agent-action-pill--err'}} {{act.ok && act.hint ? 'agent-action-pill--link' : ''}}"
+                    hover-class="{{act.ok && act.hint ? 'tap-bounce' : 'none'}}"
+                    data-ok="{{act.ok}}"
+                    data-target="{{act.target || ''}}"
+                    data-plan-id="{{act.planId || ''}}"
+                    data-minutes="{{act.minutes || ''}}"
+                    bindtap="onTapAgentAction"
                   >
                     <text class="agent-action-mark">{{act.ok ? '✓' : '!'}}</text>
                     <text class="agent-action-text">{{act.label}}</text>
+                    <text wx:if="{{act.ok && act.hint}}" class="agent-action-jump">{{act.hint}}</text>
                   </view>
                 </view>
                 <view wx:for="{{item.blocks}}" wx:for-item="blk" wx:key="index" class="blk blk-{{blk.type}}">
                   <text wx:if="{{blk.type === 'task'}}" user-select>{{blk.done ? '☑ ' : '☐ '}}{{blk.text}}</text>
                   <text wx:elif="{{blk.type === 'bullet'}}" user-select>• {{blk.text}}</text>
                   <text wx:elif="{{blk.type === 'ordered'}}" user-select>{{blk.index}}. {{blk.text}}</text>
+                  <text wx:elif="{{blk.type === 'quote'}}" user-select>{{blk.text}}</text>
                   <text wx:else user-select>{{blk.text}}</text>
                 </view>
                 <view class="bubble-foot">

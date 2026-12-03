@@ -4,7 +4,7 @@ const timerUtil = require("../../utils/timer");
 const campusDay = require("../../utils/campus-day");
 const themeUtil = require("../../utils/theme");
 const ambient = require("../../utils/ambient");
-const { STORAGE_KEYS, readStorage } = require("../../utils/config");
+const { STORAGE_KEYS, readStorage, removeStorage } = require("../../utils/config");
 const validate = require("../../utils/validate");
 const reminder = require("../../utils/reminder");
 
@@ -98,6 +98,7 @@ Page({
       this.syncTimerFromStorage();
       this.updateClock();
     }
+    this.applyAgentFocusPresetIfNeeded();
     wx.setKeepScreenOn({ keepScreenOn: Boolean(this.data.timer.isRunning) });
     if (this.data.immersive) {
       this.setTabBarVisible(false);
@@ -216,6 +217,24 @@ Page({
     if (result.completedSession) {
       this.handleCompletedFocus(result.completedSession);
     }
+  },
+
+  applyAgentFocusPresetIfNeeded() {
+    const preset = readStorage(STORAGE_KEYS.AGENT_FOCUS_PRESET);
+    if (!preset || typeof preset !== "object") return;
+    removeStorage(STORAGE_KEYS.AGENT_FOCUS_PRESET);
+    const minutes = Number(preset.minutes);
+    if (!timerUtil.isValidFocusMinutes(minutes)) return;
+    if (this.data.timer.isRunning) {
+      wx.showToast({ title: "专注进行中，请暂停后再切换时长", icon: "none" });
+      return;
+    }
+    this.applyTimerState(timerUtil.selectPreset(this.data.timer, minutes, Date.now()), true);
+    this.setData({
+      showCustomPanel: false,
+      customMinutesInput: String(minutes),
+    });
+    wx.showToast({ title: `已设为 ${minutes} 分钟专注，点击开始即可进入沉浸模式`, icon: "none", duration: 2200 });
   },
 
   tickTimer() {

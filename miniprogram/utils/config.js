@@ -7,6 +7,7 @@ const STORAGE_KEYS = {
   TIMER: "study_mp_pomodoro_state",
   PENDING_FOCUS: "study_mp_pending_focus",
   CONVERSATION_ID: "study_mp_conversation_id",
+  AGENT_FOCUS_PRESET: "study_mp_agent_focus_preset",
 };
 
 function readStorage(key) {
