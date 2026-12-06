@@ -1132,11 +1132,13 @@ test("ai study agent action header decoding, enableAgent flag, and receipt card 
   assert.ok(aiJs.includes("enableAgent: true"), "ai.js must enable controlled study agent actions");
   assert.ok(aiJs.includes("X-Agent-Actions"), "ai.js must read X-Agent-Actions header");
   assert.ok(aiJs.includes("onTapAgentAction") && aiJs.includes("AGENT_FOCUS_PRESET"), "ai.js must support clickable receipt navigation and focus handoff");
+  assert.ok(aiJs.includes("chooseMessageFile") && aiJs.includes("/api/documents") && aiJs.includes("documentId"), "ai.js must support Word/PDF upload and documentId analysis");
 
   const aiWxml = readMp("pages/ai/ai.wxml");
   assert.ok(aiWxml.includes("agent-actions-box") && aiWxml.includes("agent-action-pill"), "ai.wxml must render agent execution receipt cards");
   assert.ok(aiWxml.includes("onTapAgentAction") && aiWxml.includes("blk.type === 'quote'"), "ai.wxml must bind receipt click navigation and quote block rendering");
   assert.ok(aiWxml.includes("todoPendingCount"), "ai.wxml must render todoPendingCount pill");
+  assert.ok(aiWxml.includes("onOpenDocMenu") && aiWxml.includes("attached-doc-bar") && aiWxml.includes("showDocPicker"), "ai.wxml must render Word/PDF upload trigger, attached bar and doc picker");
 
   const focusJs = readMp("pages/focus/focus.js");
   assert.ok(focusJs.includes("applyAgentFocusPresetIfNeeded") && focusJs.includes("AGENT_FOCUS_PRESET"), "focus.js must consume AI focus duration presets");

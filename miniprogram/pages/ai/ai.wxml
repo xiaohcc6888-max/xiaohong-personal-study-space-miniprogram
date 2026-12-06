@@ -2,7 +2,7 @@
   <view class="theme-bg-layer">
     <image class="theme-bg-img" mode="aspectFill" src="{{themeImage}}" />
     <view class="theme-bg-scrim" />
-    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !showHistory}}" />
+    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !showHistory && !showDocPicker}}" />
   </view>
 
   <view class="ai-page {{pageReady ? 'page-shell--show' : 'page-shell--hidden'}}">
@@ -47,7 +47,7 @@
 
       <view wx:elif="{{!messages.length && !sending}}" class="welcome-box">
         <text class="welcome-title">今天想先推进哪件事？</text>
-        <text class="welcome-desc">我会结合课表与计划给建议，也可以直接帮你新建学习计划、修改任务、添加待办或预设专注时长。</text>
+        <text class="welcome-desc">我会结合课表与计划给建议，支持导入 Word / PDF / Markdown 进行分析拆解，也可直接建计划、改任务或设专注时长。</text>
 
         <view class="chip-grid">
           <view
@@ -124,6 +124,13 @@
 
     <!-- 底部快捷芯片 + 输入栏 -->
     <view class="composer">
+      <view wx:if="{{attachedDoc}}" class="attached-doc-bar">
+        <text class="attached-doc-badge">{{attachedDoc.sourceType || 'DOC'}}</text>
+        <text class="attached-doc-title">{{attachedDoc.title}}</text>
+        <text wx:if="{{attachedDoc.charCount}}" class="attached-doc-meta">{{attachedDoc.pageCount ? attachedDoc.pageCount + '页 · ' : ''}}{{attachedDoc.charCount}}字</text>
+        <text class="attached-doc-clear" bindtap="clearAttachedDoc">移除</text>
+      </view>
+
       <scroll-view wx:if="{{messages.length}}" scroll-x class="mini-chips-scroll">
         <view class="mini-chips">
           <view
@@ -139,10 +146,18 @@
       </scroll-view>
 
       <view class="input-row">
+        <button
+          class="btn-ghost doc-upload-btn {{attachedDoc ? 'doc-upload-btn--active' : ''}}"
+          disabled="{{sending || uploadingDoc}}"
+          hover-class="tap-bounce"
+          bindtap="onOpenDocMenu"
+        >
+          <text class="doc-upload-label">{{uploadingDoc ? '解析中' : '文档'}}</text>
+        </button>
         <input
           class="field-input chat-input"
           value="{{inputText}}"
-          placeholder="问问今晚怎么安排、复习重点或题目…"
+          placeholder="{{attachedDoc ? '围绕已挂载文档提问或要求生成计划…' : '问问安排、或点左侧上传 Word/PDF 分析…'}}"
           maxlength="2000"
           cursor-spacing="16"
           confirm-type="send"
@@ -190,6 +205,41 @@
               <text class="conv-name">{{item.title || '新对话'}}</text>
             </view>
             <text class="conv-del" data-id="{{item.id}}" bindtap="deleteConversation">删除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+  <!-- 已导入文档选择抽屉 -->
+  <view wx:if="{{showDocPicker}}" class="modal-mask" catchtap="closeDocPicker">
+      <view class="modal-sheet" catchtap="noop">
+        <view class="modal-header">
+          <text class="modal-title">选择学习文档（Word / PDF / MD）</text>
+          <text class="modal-close" bindtap="closeDocPicker">关闭</text>
+        </view>
+
+        <view wx:if="{{loadingDocs}}" class="empty-box">
+          <text class="empty-desc">正在读取文档列表…</text>
+        </view>
+
+        <view wx:elif="{{!userDocs.length}}" class="empty-box">
+          <text class="empty-desc">暂无已导入文档，可点击「上传新文档」从微信聊天直接导入 Word 或 PDF。</text>
+          <button class="btn-primary picker-upload-btn" bindtap="chooseAndUploadDocument">上传 Word / PDF</button>
+        </view>
+
+        <view wx:else class="conv-list">
+          <view
+            wx:for="{{userDocs}}"
+            wx:key="id"
+            class="conv-item {{attachedDoc && attachedDoc.id === item.id ? 'conv-item--active' : ''}}"
+            data-id="{{item.id}}"
+            data-title="{{item.title}}"
+            bindtap="selectSavedDoc"
+          >
+            <view class="conv-main">
+              <text class="conv-name">{{item.title || '未命名文档'}}</text>
+            </view>
+            <text class="doc-pick-action">{{attachedDoc && attachedDoc.id === item.id ? '已挂载' : '使用'}}</text>
           </view>
         </view>
       </view>

@@ -15,6 +15,7 @@ ALLOWED_TOOLS = (
     "toggle_todo",
     "add_course",
     "prepare_focus",
+    "read_document",
 )
 WEEKDAY_CN = ("一", "二", "三", "四", "五", "六", "日")
 PLACEHOLDER_COURSE_RE = re.compile(r"周数|校区|场地|教师|教学班|学班")
@@ -203,16 +204,31 @@ TOOL_DEFINITIONS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_document",
+            "description": "读取当前用户已导入的学习文档正文（包括从 Word .docx、PDF .pdf、Markdown .md 解析的资料），便于分析要点、回答文档问题或据此生成计划。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "keyword": {"type": "string", "description": "可选，文档标题关键词；留空则返回最近更新的一篇文档内容"},
+                    "max_chars": {"type": "integer", "description": "可选，读取最大字符数，默认 8000，上限 12000"},
+                },
+            },
+        },
+    },
 ]
 
 
 def build_agent_prompt_extension(fallback_mode=False):
     base = (
-        "【受控修改工具能力（已启用）】你可以通过白名单工具替当前用户安全执行九类写库/预设操作："
+        "【受控修改与文档分析工具能力（已启用）】你可以通过白名单工具替当前用户安全执行十类操作："
         "create_plan（新建完整学习计划并自动拆解任务）、add_plan_task（向已有计划追加单条或数组任务）、"
         "update_plan_task（修改已有计划任务标题）、toggle_plan_task（勾选/恢复计划任务）、"
         "add_todo（新增待办）、update_todo（修改待办）、toggle_todo（勾选/恢复待办）、"
-        "add_course（向每周课表新增课程）、prepare_focus（预设 5–240 分钟专注计时，不伪造打卡记录）。\n"
+        "add_course（向每周课表新增课程）、prepare_focus（预设 5–240 分钟专注计时，不伪造打卡记录）、"
+        "read_document（按标题读取用户已导入的 Word/PDF/Markdown 文档内容并分析或转化成学习计划）。\n"
         "使用规则：\n"
         "1. 意图分流：用户要建立新独立计划时务必调用 create_plan，不要往旧计划乱塞；往已有计划加任务用 add_plan_task；"
         "设置/安排几分钟或几小时专注计时请调用 prepare_focus；纯咨询问答不要随意写库。\n"
@@ -790,6 +806,50 @@ def _run_prepare_focus(session, user_id, args, helpers):
     }
 
 
+def _run_read_document(session, user_id, args, helpers):
+    keyword = _clean_line(args.get("keyword"), 120)
+    raw_max = args.get("max_chars", 8000)
+    try:
+        max_chars = 8000 if isinstance(raw_max, bool) else int(raw_max)
+    except (TypeError, ValueError):
+        max_chars = 8000
+    max_chars = max(500, min(max_chars, 12000))
+
+    docs = helpers["user_rows"](session, "Document", user_id, ["updatedAt"])
+    if not docs:
+        return {
+            "ok": False,
+            "tool": "read_document",
+            "label": "当前还没有导入任何学习文档",
+            "error": "暂无已导入文档",
+        }
+
+    target = docs[0]
+    if keyword:
+        matches = _match_by_keyword(docs, "title", keyword)
+        if not matches:
+            return {
+                "ok": False,
+                "tool": "read_document",
+                "label": f"未找到标题包含「{keyword}」的文档",
+                "error": "未找到匹配文档",
+            }
+        target = matches[0]
+
+    full_content = str(target.get("content") or "")
+    truncated = len(full_content) > max_chars
+    snippet = full_content[:max_chars]
+    return {
+        "ok": True,
+        "tool": "read_document",
+        "label": f"已读取文档「{target['title']}」（{len(full_content)} 字）",
+        "documentId": target["id"],
+        "title": target["title"],
+        "content": snippet,
+        "truncated": truncated,
+    }
+
+
 TOOL_HANDLERS = {
     "create_plan": _run_create_plan,
     "add_plan_task": _run_add_plan_task,
@@ -800,6 +860,7 @@ TOOL_HANDLERS = {
     "toggle_todo": _run_toggle_todo,
     "add_course": _run_add_course,
     "prepare_focus": _run_prepare_focus,
+    "read_document": _run_read_document,
 }
 
 
