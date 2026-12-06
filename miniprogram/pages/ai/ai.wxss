@@ -330,7 +330,89 @@
 .input-row {
   display: flex;
   align-items: center;
-  gap: 14rpx;
+  gap: 12rpx;
+}
+
+.attached-doc-bar {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 10rpx 16rpx;
+  margin-bottom: 12rpx;
+  border-radius: 16rpx;
+  background: var(--mp-accent-soft);
+  border: 2rpx solid var(--mp-accent-border);
+}
+
+.attached-doc-badge {
+  flex-shrink: 0;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  background: var(--mp-accent);
+  color: var(--mp-on-accent);
+  font-size: 19rpx;
+  font-weight: 700;
+}
+
+.attached-doc-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--mp-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attached-doc-meta {
+  flex-shrink: 0;
+  font-size: 20rpx;
+  color: var(--mp-muted);
+  white-space: nowrap;
+}
+
+.attached-doc-clear {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--mp-accent);
+  padding: 2rpx 8rpx;
+}
+
+.doc-upload-btn,
+button.doc-upload-btn:not([size='mini']) {
+  width: 112rpx;
+  height: 80rpx;
+  padding: 0 8rpx;
+  font-size: 24rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.doc-upload-btn--active,
+button.doc-upload-btn--active:not([size='mini']) {
+  border-color: var(--mp-accent);
+  color: var(--mp-accent);
+  background: var(--mp-accent-soft);
+}
+
+.doc-upload-label {
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.doc-pick-action {
+  flex-shrink: 0;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--mp-accent);
+}
+
+.picker-upload-btn {
+  margin-top: 20rpx;
 }
 
 .chat-input {

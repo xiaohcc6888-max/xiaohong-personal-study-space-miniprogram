@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from cache import cache
 from database import Session, db, now, tables, wire
 import agent_tools
+import document_parser
 
 app = FastAPI(title="个人学习空间 · FastAPI", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url="/api/redoc")
 COOKIE = "better-auth.session_token"
@@ -409,6 +410,9 @@ def study_snapshot(session,uid,include_week=False):
     lines.append("今日待办："+todo_summary)
     lines.append(f"今天已完成 {finished_between(midnight,next_midnight)} 项，专注 {focus_between(midnight,next_midnight)} 分钟；昨天完成 {finished_between(yesterday_midnight,midnight)} 项，专注 {focus_between(yesterday_midnight,midnight)} 分钟。")
     if include_week:
+        recent_docs=user_rows(session,"Document",uid,["updatedAt"])[:5]
+        if recent_docs:
+            lines.append("已导入文档："+"、".join(f"《{d['title']}》" for d in recent_docs if d.get("title")))
         dec_tbl=tables["AgentDecision"]
         recent_decs=[dict(r) for r in session.execute(select(dec_tbl).where(dec_tbl.c.userId==uid,dec_tbl.c.status=="executed").order_by(dec_tbl.c.createdAt.desc()).limit(3)).mappings()]
         if recent_decs:
@@ -418,7 +422,7 @@ def study_snapshot(session,uid,include_week=False):
     return "\n".join(lines)
 
 
-def ai_system_prompt(kind,snapshot,document="",enable_agent=False,fallback_agent=False):
+def ai_system_prompt(kind,snapshot,document="",enable_agent=False,fallback_agent=False,attached_doc=None):
     action_rule=(
         agent_tools.build_agent_prompt_extension(fallback_mode=fallback_agent)
         if enable_agent
@@ -467,6 +471,10 @@ def ai_system_prompt(kind,snapshot,document="",enable_agent=False,fallback_agent
         label=""
     text=role+"\n\n"+common+"\n\n当前学习上下文：\n"+snapshot
     if document and label:text+="\n\n"+label+"\n"+document
+    if attached_doc and attached_doc.get("content"):
+        doc_title=str(attached_doc.get("title") or "学习文档")[:120]
+        doc_body=str(attached_doc.get("content") or "")[:20000]
+        text+=f"\n\n【用户当前附加文档：《{doc_title}》（已从 Word/PDF/Markdown 解析为文本，请优先围绕该文档进行总结、拆解或问答）】\n{doc_body}"
     return text
 
 
@@ -732,18 +740,28 @@ def documents(auth=Depends(current),session=Depends(db)):
 
 @app.post("/api/documents",status_code=201)
 async def add_document(request:Request,auth=Depends(current),session=Depends(db)):
+    uid=auth["user"]["id"]
+    meta=None
     if "multipart/form-data" in request.headers.get("content-type",""):
         form=await request.form();file=form.get("file")
         if not file:raise HTTPException(400,"请选择文件")
-        raw=await file.read(500001)
-        if len(raw)>500000:raise HTTPException(413,"文档过大")
-        try:content=raw.decode("utf-8-sig")
-        except UnicodeDecodeError:raise HTTPException(400,"请导入 UTF-8 编码文本")
-        title=str(form.get("title") or re.sub(r"\.(md|markdown|txt)$","",file.filename or "未命名文档",flags=re.I))
+        raw=await file.read(document_parser.MAX_UPLOAD_BYTES+1)
+        if len(raw)>document_parser.MAX_UPLOAD_BYTES:raise HTTPException(413,"文件超过 10MB 限制")
+        filename=str(form.get("filename") or file.filename or "")
+        try:
+            parsed=document_parser.parse_uploaded_document(raw,filename)
+        except ValueError as err:
+            raise HTTPException(400,str(err))
+        title=str(form.get("title") or parsed["title"] or "未命名文档").strip()[:120]
+        content=parsed["content"]
+        meta={k:parsed[k] for k in ("sourceType","charCount","pageCount","truncated")}
     else:
         body=await request.json();title=str(body.get("title") or "未命名文档");content=str(body.get("content") or "")
-    if len(content)>500000:raise HTTPException(413,"文档过大")
-    row=create(session,"Document",{"userId":auth["user"]["id"],"title":title[:120],"content":content});session.commit();return wire({"document":row})
+    if len(content)>document_parser.MAX_DOCUMENT_CHARS:raise HTTPException(413,"文档过大")
+    row=create(session,"Document",{"userId":uid,"title":title[:120],"content":content});session.commit();cache.invalidate(uid)
+    payload={"document":row}
+    if meta is not None:payload["meta"]=meta
+    return wire(payload)
 
 
 @app.get("/api/documents/{key}")
@@ -990,8 +1008,18 @@ def ai_chat(data: AiChatInput,auth=Depends(current),session=Depends(db)):
     kind = str(context.get("kind") or "").strip().lower()
     document = str(context.get("document") or "")[:20000]
     enable_agent = bool(context.get("enableAgent"))
+    attached_doc = None
+    doc_id = str(context.get("documentId") or "").strip()
+    if doc_id:
+        doc_row = owned(session, "Document", doc_id, user_id)
+        attached_doc = {"title": doc_row.get("title"), "content": doc_row.get("content")}
+    elif isinstance(context.get("attachedDoc"), dict) and context["attachedDoc"].get("content"):
+        attached_doc = {
+            "title": str(context["attachedDoc"].get("title") or "学习文档")[:120],
+            "content": str(context["attachedDoc"].get("content") or "")[:20000],
+        }
     snapshot = study_snapshot(session, user_id, include_week=True)
-    system = ai_system_prompt(kind, snapshot, document, enable_agent=enable_agent)
+    system = ai_system_prompt(kind, snapshot, document, enable_agent=enable_agent, attached_doc=attached_doc)
     prompt_messages = [{"role": "system", "content": system}] + [
         {"role": m.role, "content": m.content} for m in messages[-8:]
     ]

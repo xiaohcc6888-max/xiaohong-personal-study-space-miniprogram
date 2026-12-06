@@ -9,6 +9,13 @@ const agentActions = require("../../utils/agent-actions");
 const timerUtil = require("../../utils/timer");
 
 const DEFAULT_SUGGESTIONS = ["今天先做什么", "帮我安排今晚", "新建一个复习计划", "设一个2小时专注计时"];
+const DOC_SUGGESTIONS = ["总结这份文档的核心重点", "提炼考前复习要点与自测题", "根据这份文档建一个复习计划", "逐章梳理知识框架"];
+const MAX_DOC_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+function inferDocExt(filename) {
+  const m = /\.([a-z0-9]+)$/i.exec(String(filename || "").trim());
+  return m ? m[1].toUpperCase() : "DOC";
+}
 
 function decorateMessage(msg) {
   const rawActions = Array.isArray(msg.actions) ? msg.actions : [];
@@ -62,6 +69,11 @@ Page({
     errorMsg: "",
     showHistory: false,
     scrollAnchor: "",
+    attachedDoc: null,
+    uploadingDoc: false,
+    showDocPicker: false,
+    userDocs: [],
+    loadingDocs: false,
   },
 
   onLoad() {
@@ -125,9 +137,11 @@ Page({
       const conversations = (convRes && convRes.conversations) || [];
       const nextData = {
         context: ctx,
-        suggestions: (ctx && ctx.suggestions && ctx.suggestions.length ? ctx.suggestions : DEFAULT_SUGGESTIONS),
         conversations,
       };
+      if (!this.data.attachedDoc) {
+        nextData.suggestions = ctx && ctx.suggestions && ctx.suggestions.length ? ctx.suggestions : DEFAULT_SUGGESTIONS;
+      }
       if (ctxFailed && convFailed) {
         nextData.errorMsg =
           (convFailed && convFailed.message) ||
@@ -224,14 +238,19 @@ Page({
       scrollAnchor: `msg-${pendingAi.id}`,
     });
 
+    const studioContext = {
+      kind: "companion",
+      enableAgent: true,
+      document: buildContextSummary(this.data.context),
+    };
+    if (this.data.attachedDoc && this.data.attachedDoc.id) {
+      studioContext.documentId = this.data.attachedDoc.id;
+    }
+
     const payload = {
       messages: nextHistory.slice(-8).map((m) => ({ role: m.role, content: m.content })),
       conversationId: this.data.conversationId || undefined,
-      studioContext: {
-        kind: "companion",
-        enableAgent: true,
-        document: buildContextSummary(this.data.context),
-      },
+      studioContext,
     };
 
     api
@@ -274,10 +293,11 @@ Page({
             .get("/api/companion/context")
             .then((ctx) => {
               if (ctx) {
-                this.setData({
-                  context: ctx,
-                  suggestions: ctx.suggestions && ctx.suggestions.length ? ctx.suggestions : DEFAULT_SUGGESTIONS,
-                });
+                const nextCtxData = { context: ctx };
+                if (!this.data.attachedDoc) {
+                  nextCtxData.suggestions = ctx.suggestions && ctx.suggestions.length ? ctx.suggestions : DEFAULT_SUGGESTIONS;
+                }
+                this.setData(nextCtxData);
               }
             })
             .catch(() => {});
@@ -327,6 +347,127 @@ Page({
   },
 
   noop() {},
+
+  onOpenDocMenu() {
+    if (this.data.sending || this.data.uploadingDoc) return;
+    wx.showActionSheet({
+      itemList: ["从微信聊天导入 Word / PDF / MD", "选择已导入的学习文档"],
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          this.chooseAndUploadDocument();
+        } else if (res.tapIndex === 1) {
+          this.openSavedDocsPicker();
+        }
+      },
+    });
+  },
+
+  chooseAndUploadDocument() {
+    if (typeof wx.chooseMessageFile !== "function") {
+      wx.showToast({ title: "当前微信版本暂不支持选择聊天文件", icon: "none" });
+      return;
+    }
+    wx.chooseMessageFile({
+      count: 1,
+      type: "file",
+      extension: ["docx", "pdf", "md", "markdown", "txt"],
+      success: (res) => {
+        const file = res && res.tempFiles && res.tempFiles[0];
+        if (!file || !file.path) return;
+        if (typeof file.size === "number" && file.size > MAX_DOC_UPLOAD_BYTES) {
+          wx.showToast({ title: "文件不能超过 10MB", icon: "none" });
+          return;
+        }
+        this.setData({ uploadingDoc: true, errorMsg: "" });
+        api
+          .upload("/api/documents", file.path, {
+            name: "file",
+            formData: { filename: file.name || "学习文档" },
+            timeout: 90000,
+          })
+          .then((data) => {
+            const doc = (data && data.document) || {};
+            const meta = (data && data.meta) || {};
+            if (!doc.id) {
+              throw new Error("文档解析失败，请重试");
+            }
+            const sourceType = (meta.sourceType || inferDocExt(file.name)).toUpperCase();
+            const nextInput = this.data.inputText
+              ? this.data.inputText
+              : `请帮我总结《${doc.title}》的核心重点，并给出可执行的复习建议`;
+            this.setData({
+              uploadingDoc: false,
+              showDocPicker: false,
+              attachedDoc: {
+                id: doc.id,
+                title: doc.title || file.name || "未命名文档",
+                sourceType,
+                charCount: Number(meta.charCount) || 0,
+                pageCount: meta.pageCount || null,
+              },
+              inputText: nextInput,
+              suggestions: DOC_SUGGESTIONS,
+            });
+            wx.showToast({
+              title: meta.charCount ? `已解析 ${meta.charCount} 字` : "文档已导入并挂载",
+              icon: "success",
+            });
+          })
+          .catch((err) => {
+            this.setData({ uploadingDoc: false });
+            wx.showToast({ title: (err && err.message) || "解析导入失败", icon: "none", duration: 2800 });
+          });
+      },
+    });
+  },
+
+  openSavedDocsPicker() {
+    this.setData({ showDocPicker: true, loadingDocs: true });
+    api
+      .get("/api/documents")
+      .then((res) => {
+        this.setData({
+          userDocs: (res && res.documents) || [],
+          loadingDocs: false,
+        });
+      })
+      .catch((err) => {
+        this.setData({ loadingDocs: false });
+        wx.showToast({ title: (err && err.message) || "读取文档列表失败", icon: "none" });
+      });
+  },
+
+  closeDocPicker() {
+    this.setData({ showDocPicker: false });
+  },
+
+  selectSavedDoc(e) {
+    const { id, title } = e.currentTarget.dataset || {};
+    if (!id) return;
+    this.setData({
+      showDocPicker: false,
+      attachedDoc: {
+        id,
+        title: title || "学习文档",
+        sourceType: "DOC",
+        charCount: 0,
+        pageCount: null,
+      },
+      suggestions: DOC_SUGGESTIONS,
+    });
+    if (!this.data.inputText) {
+      this.setData({ inputText: `请帮我分析文档《${title || "学习文档"}》的核心重点` });
+    }
+    wx.showToast({ title: "已挂载到当前对话", icon: "success" });
+  },
+
+  clearAttachedDoc() {
+    const ctx = this.data.context;
+    this.setData({
+      attachedDoc: null,
+      suggestions: ctx && ctx.suggestions && ctx.suggestions.length ? ctx.suggestions : DEFAULT_SUGGESTIONS,
+    });
+  },
 
   selectConversation(e) {
     const { id, title } = e.currentTarget.dataset;

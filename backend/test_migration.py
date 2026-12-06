@@ -756,6 +756,167 @@ class MigrationTests(unittest.TestCase):
         self.assertFalse(res_warn.headers.get('X-Agent-Actions'))
         self.assertEqual(mock_retry_fail.post.call_count, 2)
 
+    def test_document_import_docx_pdf_and_edge_cases(self):
+        import io as _io
+        import docx as _docx
+        import PyPDF2 as _PyPDF2
+
+        # 1. Real .docx with heading, paragraph, bullet & table
+        doc = _docx.Document()
+        doc.add_heading('数据库系统概论复习提纲', level=1)
+        doc.add_paragraph('重点掌握关系代数与事务并发控制。')
+        tbl = doc.add_table(rows=2, cols=2)
+        tbl.cell(0, 0).text = '章节'
+        tbl.cell(0, 1).text = '考点'
+        tbl.cell(1, 0).text = '第7章'
+        tbl.cell(1, 1).text = '两阶段锁协议'
+        docx_buf = _io.BytesIO()
+        doc.save(docx_buf)
+
+        res_docx = self.a.post(
+            '/api/documents',
+            files={'file': ('数据库复习提纲.docx', docx_buf.getvalue(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')},
+        )
+        self.assertEqual(res_docx.status_code, 201, res_docx.text)
+        body_docx = res_docx.json()
+        self.assertEqual(body_docx['document']['title'], '数据库复习提纲')
+        self.assertEqual(body_docx['meta']['sourceType'], 'docx')
+        self.assertIn('# 数据库系统概论复习提纲', body_docx['document']['content'])
+        self.assertIn('| 章节 | 考点 |', body_docx['document']['content'])
+        self.assertIn('| 第7章 | 两阶段锁协议 |', body_docx['document']['content'])
+
+        # 2. Magic-byte detection when filename lacks extension (WeChat temp upload fallback)
+        res_magic = self.a.post(
+            '/api/documents',
+            files={'file': ('tmpfile_no_ext', docx_buf.getvalue(), 'application/octet-stream')},
+            data={'filename': 'wechat_temp'},
+        )
+        self.assertEqual(res_magic.status_code, 201, res_magic.text)
+        self.assertEqual(res_magic.json()['meta']['sourceType'], 'docx')
+
+        # 3. Minimal real PDF with Helvetica text stream + encrypted & blank-page rejections
+        pdf_sample = (
+            b"%PDF-1.4\n"
+            b"1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
+            b"2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj\n"
+            b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n"
+            b"4 0 obj<</Length 53>>stream\nBT /F1 12 Tf 72 720 Td (Machine Learning Notes Ch3) Tj ET\nendstream\nendobj\n"
+            b"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n"
+            b"xref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000056 00000 n \n0000000111 00000 n \n0000000237 00000 n \n0000000338 00000 n \n"
+            b"trailer<</Size 6/Root 1 0 R>>\nstartxref\n406\n%%EOF"
+        )
+        res_pdf = self.a.post(
+            '/api/documents',
+            files={'file': ('ML_Notes.pdf', pdf_sample, 'application/pdf')},
+        )
+        self.assertEqual(res_pdf.status_code, 201, res_pdf.text)
+        self.assertEqual(res_pdf.json()['meta']['sourceType'], 'pdf')
+        self.assertIn('Machine Learning Notes Ch3', res_pdf.json()['document']['content'])
+
+        # Blank-page scanned PDF -> 400 clear prompt
+        blank_w = _PyPDF2.PdfWriter()
+        blank_w.add_blank_page(width=300, height=300)
+        blank_buf = _io.BytesIO()
+        blank_w.write(blank_buf)
+        res_blank = self.a.post('/api/documents', files={'file': ('scan.pdf', blank_buf.getvalue(), 'application/pdf')})
+        self.assertEqual(res_blank.status_code, 400)
+        self.assertIn('扫描件', res_blank.json()['message'])
+
+        # Encrypted PDF -> 400 clear prompt
+        enc_w = _PyPDF2.PdfWriter()
+        enc_w.add_blank_page(width=300, height=300)
+        enc_w.encrypt('secret123')
+        enc_buf = _io.BytesIO()
+        enc_w.write(enc_buf)
+        res_enc = self.a.post('/api/documents', files={'file': ('locked.pdf', enc_buf.getvalue(), 'application/pdf')})
+        self.assertEqual(res_enc.status_code, 400)
+        self.assertIn('加密', res_enc.json()['message'])
+
+        # Legacy .doc -> 400 clear prompt; GB18030 .txt -> 201 compatible
+        res_doc = self.a.post('/api/documents', files={'file': ('old.doc', b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1', 'application/msword')})
+        self.assertEqual(res_doc.status_code, 400)
+        self.assertIn('.docx', res_doc.json()['message'])
+
+        res_gbk = self.a.post('/api/documents', files={'file': ('记事本笔记.txt', '中文编码测试内容'.encode('gb18030'), 'text/plain')})
+        self.assertEqual(res_gbk.status_code, 201, res_gbk.text)
+        self.assertEqual(res_gbk.json()['document']['content'], '中文编码测试内容')
+
+    def test_ai_agent_read_document_and_attached_doc_analysis(self):
+        import base64
+        import json as _json
+
+        doc_a = self.a.post('/api/documents', json={'title': '深度学习课件第4章', 'content': '# 第4章 反向传播\n链式法则与梯度裁剪要点。'}).json()['document']
+        doc_b = self.b.post('/api/documents', json={'title': '用户B私密笔记', 'content': 'SECRET_B_DOC'}).json()['document']
+
+        # 1. Cross-user documentId in studioContext must fail closed (404)
+        res_iso = self.a.post(
+            '/api/ai',
+            json={
+                'messages': [{'role': 'user', 'content': '帮我分析这份文档'}],
+                'studioContext': {'kind': 'companion', 'enableAgent': True, 'documentId': doc_b['id']},
+            },
+        )
+        self.assertEqual(res_iso.status_code, 404)
+
+        # 2. Attached documentId injects doc text into system prompt
+        captured = {}
+        resp_att = MagicMock(status_code=200)
+        resp_att.json.return_value = {'choices': [{'message': {'role': 'assistant', 'content': '《深度学习课件第4章》核心是链式法则与梯度裁剪。'}}]}
+        def capture_post(url, headers=None, json=None):
+            captured['payload'] = json
+            return resp_att
+        mock_cli_att = MagicMock()
+        mock_cli_att.post.side_effect = capture_post
+        with patch.dict(os.environ, {'AI_BASE_URL': 'https://ai.example/v1', 'AI_MODEL': 'agnes-test', 'AI_API_KEY': 'test-key'}):
+            with patch.object(main.httpx, 'Client', return_value=mock_cli_att):
+                res_att = self.a.post(
+                    '/api/ai',
+                    json={
+                        'messages': [{'role': 'user', 'content': '总结这份文档重点'}],
+                        'studioContext': {'kind': 'companion', 'enableAgent': True, 'documentId': doc_a['id']},
+                    },
+                )
+        self.assertEqual(res_att.status_code, 200, res_att.text)
+        sys_prompt = captured['payload']['messages'][0]['content']
+        self.assertIn('深度学习课件第4章', sys_prompt)
+        self.assertIn('链式法则与梯度裁剪要点', sys_prompt)
+
+        # 3. read_document tool execution & isolation
+        r_tool_1 = MagicMock(status_code=200)
+        r_tool_1.json.return_value = {
+            'choices': [{
+                'message': {
+                    'role': 'assistant',
+                    'content': '',
+                    'tool_calls': [{'id': 'rd1', 'type': 'function', 'function': {'name': 'read_document', 'arguments': _json.dumps({'keyword': '深度学习'})}}],
+                },
+            }],
+        }
+        r_tool_2 = MagicMock(status_code=200)
+        r_tool_2.json.return_value = {'choices': [{'message': {'role': 'assistant', 'content': '已读取《深度学习课件第4章》并梳理核心重点。'}}]}
+        seen_tool_msgs = []
+        def capture_seq(url, headers=None, json=None):
+            seen_tool_msgs.append(json)
+            return r_tool_1 if len(seen_tool_msgs) == 1 else r_tool_2
+        mock_cli_tool = MagicMock()
+        mock_cli_tool.post.side_effect = capture_seq
+        with patch.dict(os.environ, {'AI_BASE_URL': 'https://ai.example/v1', 'AI_MODEL': 'agnes-test', 'AI_API_KEY': 'test-key'}):
+            with patch.object(main.httpx, 'Client', return_value=mock_cli_tool):
+                res_tool = self.a.post(
+                    '/api/ai',
+                    json={
+                        'messages': [{'role': 'user', 'content': '读一下我上传的深度学习课件，给我总结重点'}],
+                        'studioContext': {'kind': 'companion', 'enableAgent': True},
+                    },
+                )
+        self.assertEqual(res_tool.status_code, 200, res_tool.text)
+        actions = _json.loads(base64.b64decode(res_tool.headers.get('X-Agent-Actions')).decode('utf-8'))
+        self.assertEqual(actions[0]['tool'], 'read_document')
+        self.assertTrue(actions[0]['ok'])
+        tool_reply_msg = [m for m in seen_tool_msgs[1]['messages'] if m.get('role') == 'tool'][0]['content']
+        self.assertIn('反向传播', tool_reply_msg)
+        self.assertNotIn('SECRET_B_DOC', tool_reply_msg)
+
 
 class CacheTests(unittest.TestCase):
     def test_redis_isolation_invalidation_and_shared_limit(self):
