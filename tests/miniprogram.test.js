@@ -1186,4 +1186,29 @@ test("ai study agent action header decoding, enableAgent flag, and receipt card 
   const coverJs = readMp("pages/cover/cover.js");
   assert.ok(coverJs.includes("onShareAppMessage"), "cover.js must support native share");
   assert.ok(aiJs.includes("AI_PENDING_PROMPT"), "ai.js must consume pending weekly report prompt");
+  assert.ok(aiJs.includes("AI_ATTACH_DOC"), "ai.js must consume attached doc handoff from plans/docs tab");
+
+  // 计划页双段切换（学习计划 | 学习文档）完整管理
+  const validate = require(path.join(MP_ROOT, "utils/validate.js"));
+  assert.equal(validate.validateDocumentForm({ title: "  ", content: "正文" }), "请输入文档标题");
+  assert.match(validate.validateDocumentForm({ title: "题".repeat(121), content: "" }), /120 字/);
+  assert.match(validate.validateDocumentForm({ title: "笔记\x00", content: "" }), /控制字符/);
+  assert.equal(validate.validateDocumentForm({ title: "高数笔记 #1", content: "# 极限\n- [ ] 刷题 🎯" }), "");
+
+  assert.ok(config.STORAGE_KEYS.PLANS_OPEN_TAB && config.STORAGE_KEYS.AI_ATTACH_DOC);
+  config.writeStorage(config.STORAGE_KEYS.PLANS_OPEN_TAB, "docs");
+  config.writeStorage(config.STORAGE_KEYS.AI_ATTACH_DOC, { id: "doc-1", title: "测试文档" });
+  auth.saveSession("tok-c", { id: "user-c", name: "丙" });
+  auth.saveSession("tok-d", { id: "user-d", name: "丁" });
+  assert.equal(config.readStorage(config.STORAGE_KEYS.PLANS_OPEN_TAB), "");
+  assert.equal(config.readStorage(config.STORAGE_KEYS.AI_ATTACH_DOC), "");
+
+  const plansWxmlDocs = readMp("pages/plans/plans.wxml");
+  assert.ok(plansWxmlDocs.includes("view-seg-slider") && plansWxmlDocs.includes("学习计划") && plansWxmlDocs.includes("学习文档"), "plans.wxml must render dual-segment toggle");
+  assert.ok(plansWxmlDocs.includes("chooseAndUploadDocument") && plansWxmlDocs.includes("openNewDocModal") && plansWxmlDocs.includes("doc-search-input"), "plans.wxml must support upload, create, and search");
+  assert.ok(plansWxmlDocs.includes("showDocReader") && plansWxmlDocs.includes("showDocEditor"), "plans.wxml must render doc reader and editor modals");
+
+  const plansJs = readMp("pages/plans/plans.js");
+  assert.ok(plansJs.includes("_savingDocLock") && plansJs.includes("_deletingDocIds"), "plans.js must protect doc create/edit/delete with locks");
+  assert.ok(plansJs.includes("/api/documents") && plansJs.includes("AI_ATTACH_DOC") && plansJs.includes("PLANS_OPEN_TAB"), "plans.js must wire document CRUD and AI handoff");
 });

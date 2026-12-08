@@ -6,6 +6,14 @@
   margin-bottom: 10rpx;
 }
 
+.view-seg {
+  margin-bottom: 18rpx;
+}
+
+.view-seg-slider {
+  width: 50%;
+}
+
 .action-row {
   display: flex;
   gap: 16rpx;
@@ -67,4 +75,223 @@ button.action-btn:not([size='mini']) {
 
 .col {
   flex: 1;
+}
+
+/* 学习文档视图 */
+.doc-search-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 18rpx;
+  padding: 0 20rpx;
+  height: 72rpx;
+  border-radius: 18rpx;
+  background: var(--mp-ghost-bg);
+  border: 2rpx solid var(--mp-soft-border);
+}
+
+.doc-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  font-size: 25rpx;
+  color: var(--mp-ink);
+}
+
+.doc-search-clear {
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--mp-accent);
+  padding: 8rpx 10rpx;
+  flex-shrink: 0;
+}
+
+.doc-card {
+  padding: 24rpx 28rpx;
+}
+
+.doc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14rpx;
+  margin-bottom: 18rpx;
+}
+
+.doc-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.doc-time {
+  font-size: 22rpx;
+  color: var(--mp-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 4rpx;
+}
+
+.doc-actions {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+
+.doc-act-btn {
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  font-size: 23rpx;
+  font-weight: 600;
+  background: var(--mp-ghost-bg);
+  color: var(--mp-ink);
+  border: 2rpx solid var(--mp-soft-border);
+}
+
+.doc-act-btn--primary {
+  background: var(--mp-accent-soft);
+  color: var(--mp-accent);
+  border-color: var(--mp-accent-border);
+}
+
+.doc-act-btn--danger {
+  color: var(--mp-danger);
+}
+
+/* 文档编辑器与阅读弹层 */
+.doc-editor-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 10rpx;
+}
+
+.doc-md-bar {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  flex-wrap: wrap;
+}
+
+.doc-md-chip {
+  font-size: 21rpx;
+  font-weight: 600;
+  color: var(--mp-accent);
+  background: var(--mp-accent-soft);
+  border: 2rpx solid var(--mp-accent-border);
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.doc-editor-textarea {
+  min-height: 360rpx;
+  line-height: 1.65;
+}
+
+.doc-reader-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 16rpx;
+}
+
+.doc-reader-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 18rpx;
+  flex-wrap: wrap;
+}
+
+.doc-reader-actions {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.doc-reader-link {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--mp-accent);
+  padding: 6rpx 10rpx;
+}
+
+.doc-ask-btn,
+button.doc-ask-btn:not([size='mini']) {
+  width: auto;
+  height: 58rpx;
+  padding: 0 22rpx;
+  font-size: 24rpx;
+  border-radius: 999rpx;
+}
+
+.doc-reader-scroll {
+  max-height: 56vh;
+  padding: 20rpx;
+  border-radius: 20rpx;
+  background: var(--mp-soft-bg);
+  border: 2rpx solid var(--mp-soft-border);
+  box-sizing: border-box;
+  font-size: 26rpx;
+  line-height: 1.7;
+  color: var(--mp-ink);
+}
+
+.ctx-pill {
+  font-size: 21rpx;
+  padding: 6rpx 14rpx;
+  border-radius: 999rpx;
+  background: var(--mp-accent-soft);
+  color: var(--mp-accent);
+  font-weight: 600;
+}
+
+.blk {
+  margin-bottom: 10rpx;
+  word-break: break-word;
+}
+
+.blk:last-child {
+  margin-bottom: 0;
+}
+
+.blk-quote {
+  padding: 10rpx 16rpx;
+  border-left: 6rpx solid var(--mp-accent);
+  border-radius: 0 12rpx 12rpx 0;
+  background: var(--mp-ghost-bg);
+  color: var(--mp-muted);
+  font-size: 25rpx;
+}
+
+.blk-h1,
+.blk-h2 {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: var(--mp-accent);
+  margin-top: 8rpx;
+}
+
+.blk-h3 {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: var(--mp-ink);
+}
+
+.blk-code {
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background: var(--mp-ghost-bg);
+  font-family: monospace;
+  font-size: 23rpx;
+  white-space: pre-wrap;
 }

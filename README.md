@@ -111,9 +111,9 @@ flowchart LR
 | **F4** | 今日待办 | 待办事项创建、勾选完成、删除确认及失败单条回滚，同步展示今日课程实时状态横幅与设提醒入口 | `pages/focus/`、`utils/campus-day.js`、`/api/todos*` |
 | **F5** | 智能课表与编辑 | 按天 / 按周双视图切换、课前 20 分钟高亮倒计时、杭师大作息节次预设、课程**新增 / 编辑修改 / 删除**，以及手机系统日历 16 周每周循环提醒（课前 15 分钟闹钟） | `pages/schedule/`、`utils/campus-day.js`、`utils/reminder.js`、`GET/POST/PATCH/DELETE /api/schedule*` |
 | **F6** | 课表识图 | 支持从相册/拍照或微信聊天选取课表截图与 PDF 上传至后端 OCR 识别，支持双教师去重与行内编辑校对后批量导入 | `pages/schedule/`、`utils/api.js`、`POST /api/schedule/import` |
-| **F7** | 学习计划 | 学习计划列表展示与进度条追踪、手动创建计划（自动生成结构化 Markdown）、AI 结合课表生成周期计划 | `pages/plans/`、`/api/plans`、`POST /api/plans/ai` |
+| **F7** | 学习计划与学习文档（双段切换） | 顶部「**学习计划 \| 学习文档**」双段滑块直达；计划支持列表/进度条、手动创建与 AI 结合课表排期；文档支持标题检索、微信聊天直传 **Word (`.docx`) / PDF / MD / TXT** 解析、新建/编辑 Markdown 笔记（含快捷标记与 `baseUpdatedAt` 防冲突）、全文阅读复制、删除及一键「问 AI」挂载跳转 | `pages/plans/`、`utils/markdown.js`、`/api/plans*`、`/api/documents*` |
 | **F8** | 计划详情 | 任务清单自动解析周次/星期并按时间顺序展示、勾选双向同步计划文档、新增任务、切换进行/暂停/完成状态及 `baseUpdatedAt` 409 冲突自动刷新 | `pages/plan-detail/`、`utils/stats.js`、`utils/markdown.js`、`/api/plans/{id}*` |
-| **F9** | 受控 AI 智能体与 Word/PDF 文档解析 | 基于 FastAPI 受控 Tool Calling，支持 **10 类白名单工具**（`create_plan` / `add_plan_task` / `update_plan_task` / `toggle_plan_task` / `add_todo` / `update_todo` / `toggle_todo` / `add_course` / `prepare_focus` / `read_document`）+ 禁止自动删除护栏 + **防幻觉自动纠偏重试**；气泡顶部输出**可点击直达回执卡片**；支持微信聊天直传 **Word (`.docx`) / PDF (`.pdf`) / MD / TXT** 解析、正文阅读器管理、与「**AI 操作审计抽屉**」（统计总操作/已执行/已拦截并支持筛选溯源） | `pages/ai/`、`utils/agent-actions.js`、`backend/agent_tools.py`、`backend/document_parser.py`、`/api/ai`、`/api/documents*`、`/api/agent/decisions` |
+| **F9** | 受控 AI 智能体与文档分析 | 基于 FastAPI 受控 Tool Calling，支持 **10 类白名单工具**（`create_plan` / `add_plan_task` / `update_plan_task` / `toggle_plan_task` / `add_todo` / `update_todo` / `toggle_todo` / `add_course` / `prepare_focus` / `read_document`）+ 禁止自动删除护栏 + **防幻觉自动纠偏重试**；气泡顶部输出**可点击直达回执卡片**；支持对接文档库一键挂载分析与「**AI 操作审计抽屉**」（统计总操作/已执行/已拦截并支持筛选溯源） | `pages/ai/`、`utils/agent-actions.js`、`backend/agent_tools.py`、`backend/document_parser.py`、`/api/ai`、`/api/documents*`、`/api/agent/decisions` |
 | **F10** | 数据统计、周报与原生分享 | 近 7 天专注柱状图、**连续专注打卡天数（Streak）**、近 7 天活跃天数、一键「**生成本周复盘**」跳转 AI 助手、四格核心 KPI 汇总（支持直达文档管理与审计日志）、个人资料编辑、修改密码弹窗、6 套主题切换与 `onShareAppMessage` 微信原生分享 | `pages/stats/`、`utils/stats.js`、`utils/theme.js`、`/api/views/statistics` |
 
 ---

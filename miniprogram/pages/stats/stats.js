@@ -102,12 +102,13 @@ Page({
   },
 
   goPlans() {
+    writeStorage(STORAGE_KEYS.PLANS_OPEN_TAB, "plans");
     wx.switchTab({ url: "/pages/plans/plans" });
   },
 
   openDocsInAi() {
-    writeStorage(STORAGE_KEYS.AI_OPEN_PANEL, "docs");
-    wx.switchTab({ url: "/pages/ai/ai" });
+    writeStorage(STORAGE_KEYS.PLANS_OPEN_TAB, "docs");
+    wx.switchTab({ url: "/pages/plans/plans" });
   },
 
   openAuditInAi() {

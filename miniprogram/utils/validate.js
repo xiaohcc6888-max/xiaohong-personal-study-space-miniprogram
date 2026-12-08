@@ -125,6 +125,24 @@ function validatePasswordChange(form) {
   return "";
 }
 
+function validateDocumentForm(form) {
+  const f = form || {};
+  return (
+    checkTextField(f.title, {
+      label: "文档标题",
+      maxLen: 120,
+      required: true,
+      emptyMsg: "请输入文档标题",
+    }) ||
+    checkTextField(f.content, {
+      label: "文档内容",
+      maxLen: 500000,
+      required: false,
+      rawForLength: true,
+    })
+  );
+}
+
 module.exports = {
   hasControlChars,
   validateTodoTitle,
@@ -134,4 +152,5 @@ module.exports = {
   validatePlanAi,
   validateProfile,
   validatePasswordChange,
+  validateDocumentForm,
 };

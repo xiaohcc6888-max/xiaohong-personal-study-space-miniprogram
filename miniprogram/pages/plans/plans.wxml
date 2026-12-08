@@ -2,13 +2,13 @@
   <view class="theme-bg-layer">
     <image class="theme-bg-img" mode="aspectFill" src="{{themeImage}}" />
     <view class="theme-bg-scrim" />
-    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !showCreateModal && !showAiModal}}" />
+    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !showCreateModal && !showAiModal && !showDocReader && !showDocEditor}}" />
   </view>
 
   <view class="page-shell {{pageReady ? 'page-shell--show' : 'page-shell--hidden'}}">
     <view class="card anim-enter">
       <view class="topbar-row">
-        <text class="eyebrow">目标拆解与进度追踪</text>
+        <text class="eyebrow">{{activeTab === 'docs' ? 'Markdown 笔记与 Word / PDF 资料库' : '目标拆解与进度追踪'}}</text>
         <view class="theme-pill" hover-class="tap-bounce" catchtap="openThemePicker">
           <image class="theme-pill-thumb" mode="aspectFill" src="{{themeImage}}" />
           <view class="theme-pill-chevron" />
@@ -17,121 +17,276 @@
 
       <view class="section-header">
         <view class="section-head-main">
-          <text class="page-title">学习计划</text>
+          <text class="page-title">{{activeTab === 'docs' ? '学习文档' : '学习计划'}}</text>
         </view>
-        <text class="badge">{{plans.length}} 个计划</text>
+        <text class="badge">{{activeTab === 'docs' ? (docs.length + ' 篇文档') : (plans.length + ' 个计划')}}</text>
       </view>
 
-      <view class="action-row">
+      <!-- 学习计划 / 学习文档 双段滑块切换 -->
+      <view class="seg-track view-seg">
+        <view class="seg-inner">
+          <view class="seg-slider view-seg-slider" style="transform: translate3d({{activeTab === 'plans' ? 0 : 100}}%, 0, 0);" />
+          <view class="seg-item {{activeTab === 'plans' ? 'seg-item--active' : ''}}" data-tab="plans" bindtap="switchTab">学习计划</view>
+          <view class="seg-item {{activeTab === 'docs' ? 'seg-item--active' : ''}}" data-tab="docs" bindtap="switchTab">学习文档</view>
+        </view>
+      </view>
+
+      <view wx:if="{{activeTab === 'plans'}}" class="action-row">
         <button class="btn-primary action-btn" hover-class="tap-bounce" bindtap="openAiModal">AI 生成计划</button>
         <button class="btn-secondary action-btn" hover-class="tap-bounce" bindtap="openCreateModal">新建手动计划</button>
       </view>
+
+      <block wx:else>
+        <view class="action-row">
+          <button
+            class="btn-primary action-btn"
+            hover-class="tap-bounce"
+            loading="{{uploadingDoc}}"
+            disabled="{{uploadingDoc}}"
+            bindtap="chooseAndUploadDocument"
+          >
+            {{uploadingDoc ? '正在解析导入…' : '导入 Word / PDF'}}
+          </button>
+          <button class="btn-secondary action-btn" hover-class="tap-bounce" bindtap="openNewDocModal">新建笔记</button>
+        </view>
+
+        <view class="doc-search-row">
+          <input
+            class="doc-search-input"
+            value="{{docQuery}}"
+            placeholder="搜索文档标题（支持 Word / PDF / Markdown）"
+            maxlength="80"
+            confirm-type="search"
+            bindinput="onDocSearchInput"
+          />
+          <text wx:if="{{docQuery}}" class="doc-search-clear" bindtap="clearDocSearch">清空</text>
+        </view>
+      </block>
     </view>
 
     <view wx:if="{{errorMsg}}" class="alert-error alert-error--row">
       <text class="alert-error-text">{{errorMsg}}</text>
-      <text class="retry-inline" bindtap="loadPlans">点击重试</text>
+      <text class="retry-inline" bindtap="retryLoadCurrent">点击重试</text>
     </view>
 
-    <calm-loader wx:if="{{loading && !plans.length}}" variant="plans" />
+    <!-- 学习计划视图 -->
+    <block wx:if="{{activeTab === 'plans'}}">
+      <calm-loader wx:if="{{loading && !plans.length}}" variant="plans" />
 
-    <view wx:elif="{{!plans.length}}" class="card empty-box anim-enter stagger-1">
-      <view class="empty-medallion">
-        <view class="empty-medallion-dot" />
+      <view wx:elif="{{!plans.length}}" class="card empty-box anim-enter stagger-1">
+        <view class="empty-medallion">
+          <view class="empty-medallion-dot" />
+        </view>
+        <text class="empty-title">还没有学习计划</text>
+        <text class="empty-desc">试试「AI 生成计划」，系统会结合你的课表自动拆解每周任务</text>
       </view>
-      <text class="empty-title">还没有学习计划</text>
-      <text class="empty-desc">试试「AI 生成计划」，系统会结合你的课表自动拆解每周任务</text>
-    </view>
 
-    <view wx:else>
-      <view
-        wx:for="{{plans}}"
-        wx:key="id"
-        class="card plan-card anim-enter"
-        hover-class="tap-bounce"
-        data-id="{{item.id}}"
-        bindtap="openDetail"
-      >
-        <view class="plan-top">
-          <text class="plan-name">{{item.name}}</text>
-          <text class="badge {{item.status === 'completed' ? 'badge-success' : (item.status === 'paused' ? 'badge-warn' : '')}}">{{item.statusLabel}}</text>
-        </view>
-        <text wx:if="{{item.goal}}" class="plan-goal">{{item.goal}}</text>
-        <view class="plan-progress-row">
-          <text class="muted">任务进度 {{item.completedTasks}} / {{item.totalTasks}}</text>
-          <text class="plan-pct">{{item.progress}}%</text>
-        </view>
-        <view class="progress-track">
-          <view class="progress-fill" style="width: {{item.progress}}%;"></view>
+      <view wx:else>
+        <view
+          wx:for="{{plans}}"
+          wx:key="id"
+          class="card plan-card anim-enter"
+          hover-class="tap-bounce"
+          data-id="{{item.id}}"
+          bindtap="openDetail"
+        >
+          <view class="plan-top">
+            <text class="plan-name">{{item.name}}</text>
+            <text class="badge {{item.status === 'completed' ? 'badge-success' : (item.status === 'paused' ? 'badge-warn' : '')}}">{{item.statusLabel}}</text>
+          </view>
+          <text wx:if="{{item.goal}}" class="plan-goal">{{item.goal}}</text>
+          <view class="plan-progress-row">
+            <text class="muted">任务进度 {{item.completedTasks}} / {{item.totalTasks}}</text>
+            <text class="plan-pct">{{item.progress}}%</text>
+          </view>
+          <view class="progress-track">
+            <view class="progress-fill" style="width: {{item.progress}}%;"></view>
+          </view>
         </view>
       </view>
-    </view>
+    </block>
+
+    <!-- 学习文档视图 -->
+    <block wx:else>
+      <calm-loader wx:if="{{loadingDocs && !docs.length}}" variant="plans" subtitle="正在同步学习文档…" />
+
+      <view wx:elif="{{!filteredDocs.length}}" class="card empty-box anim-enter stagger-1">
+        <view class="empty-medallion">
+          <view class="empty-medallion-dot" />
+        </view>
+        <text class="empty-title">{{docQuery ? '未找到匹配文档' : '还没有学习文档'}}</text>
+        <text class="empty-desc">{{docQuery ? '试试换个关键词，或点击清空查看全部文档' : '点击「导入 Word / PDF」从微信聊天提取正文，或点击「新建笔记」编写 Markdown 资料（与网页端实时同步）'}}</text>
+      </view>
+
+      <view wx:else>
+        <view
+          wx:for="{{filteredDocs}}"
+          wx:key="id"
+          class="card doc-card anim-enter"
+          data-id="{{item.id}}"
+          bindtap="openDocReader"
+        >
+          <view class="doc-head">
+            <text class="doc-title">{{item.title}}</text>
+            <text wx:if="{{item.updatedLabel}}" class="doc-time">{{item.updatedLabel}}</text>
+          </view>
+
+          <view class="doc-actions">
+            <text class="doc-act-btn doc-act-btn--primary" hover-class="tap-bounce" data-id="{{item.id}}" catchtap="openDocReader">阅读</text>
+            <text class="doc-act-btn" hover-class="tap-bounce" data-id="{{item.id}}" catchtap="openEditDocFromList">编辑</text>
+            <text class="doc-act-btn" hover-class="tap-bounce" data-id="{{item.id}}" data-title="{{item.title}}" catchtap="askAiWithDoc">问 AI</text>
+            <text class="doc-act-btn doc-act-btn--danger" hover-class="tap-bounce" data-id="{{item.id}}" data-title="{{item.title}}" catchtap="deleteDoc">删除</text>
+          </view>
+        </view>
+      </view>
+    </block>
   </view>
 
   <!-- 手动新建计划弹窗 -->
   <view wx:if="{{showCreateModal}}" class="modal-mask" catchtap="closeModals">
-      <view class="modal-sheet" catchtap="noop">
-        <view class="modal-header">
-          <text class="modal-title">新建学习计划</text>
-          <text class="modal-close" bindtap="closeModals">取消</text>
-        </view>
-        <view wx:if="{{modalError}}" class="alert-error">{{modalError}}</view>
-        <view class="field">
-          <text class="field-label">计划名称 *</text>
-          <input class="field-input" value="{{manualForm.name}}" placeholder="例如：高数期末冲刺" maxlength="120" data-form="manualForm" data-field="name" bindinput="onFormInput" />
-        </view>
-        <view class="field">
-          <text class="field-label">学习目标</text>
-          <textarea class="field-textarea" value="{{manualForm.goal}}" placeholder="例如：系统刷完 6 套真题，整理错题本" maxlength="500" data-form="manualForm" data-field="goal" bindinput="onFormInput" />
-        </view>
-        <view class="field">
-          <text class="field-label">首批任务（每行一项，选填）</text>
-          <textarea class="field-textarea" value="{{manualForm.initialTasks}}" placeholder="每行写一项任务，例如：梳理极限与导数知识点" maxlength="1000" cursor-spacing="20" data-form="manualForm" data-field="initialTasks" bindinput="onFormInput" />
-        </view>
-        <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onCreateManual">
-          {{submitting ? '创建中…' : '创建计划'}}
-        </button>
+    <view class="modal-sheet" catchtap="noop">
+      <view class="modal-header">
+        <text class="modal-title">新建学习计划</text>
+        <text class="modal-close" bindtap="closeModals">取消</text>
       </view>
+      <view wx:if="{{modalError}}" class="alert-error">{{modalError}}</view>
+      <view class="field">
+        <text class="field-label">计划名称 *</text>
+        <input class="field-input" value="{{manualForm.name}}" placeholder="例如：高数期末冲刺" maxlength="120" data-form="manualForm" data-field="name" bindinput="onFormInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">学习目标</text>
+        <textarea class="field-textarea" value="{{manualForm.goal}}" placeholder="例如：系统刷完 6 套真题，整理错题本" maxlength="500" data-form="manualForm" data-field="goal" bindinput="onFormInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">首批任务（每行一项，选填）</text>
+        <textarea class="field-textarea" value="{{manualForm.initialTasks}}" placeholder="每行写一项任务，例如：梳理极限与导数知识点" maxlength="1000" cursor-spacing="20" data-form="manualForm" data-field="initialTasks" bindinput="onFormInput" />
+      </view>
+      <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onCreateManual">
+        {{submitting ? '创建中…' : '创建计划'}}
+      </button>
     </view>
+  </view>
 
-    <!-- AI 生成计划弹窗 -->
-    <view wx:if="{{showAiModal}}" class="modal-mask" catchtap="closeModals">
-      <view class="modal-sheet" catchtap="noop">
-        <view class="modal-header">
-          <text class="modal-title">AI 智能生成计划</text>
-          <text class="modal-close" bindtap="closeModals">取消</text>
-        </view>
-        <view class="alert-info">
-          AI 会自动结合你在课表中的固定上课时间与当前未完成负担，生成可执行的 Markdown 任务清单。
-        </view>
-        <view wx:if="{{modalError}}" class="alert-error">{{modalError}}</view>
-        <view class="field">
-          <text class="field-label">计划名称 *</text>
-          <input class="field-input" value="{{aiForm.name}}" placeholder="例如：英语六级备考" maxlength="120" data-form="aiForm" data-field="name" bindinput="onFormInput" />
-        </view>
-        <view class="field">
-          <text class="field-label">学习目标 *</text>
-          <textarea class="field-textarea" value="{{aiForm.goal}}" placeholder="例如：4 周内提升听力与阅读速度，完成真题训练" maxlength="1000" data-form="aiForm" data-field="goal" bindinput="onFormInput" />
-        </view>
-        <view class="row-2">
-          <view class="field col">
-            <text class="field-label">计划周期（周）</text>
-            <input class="field-input" type="number" value="{{aiForm.weeks}}" placeholder="4" data-form="aiForm" data-field="weeks" bindinput="onFormInput" />
-          </view>
-          <view class="field col">
-            <text class="field-label">每日投入（小时）</text>
-            <input class="field-input" type="digit" value="{{aiForm.hoursPerDay}}" placeholder="1.5" data-form="aiForm" data-field="hoursPerDay" bindinput="onFormInput" />
-          </view>
-        </view>
-        <view class="field">
-          <text class="field-label">补充说明（教材 / 弱项，选填）</text>
-          <input class="field-input" value="{{aiForm.notes}}" placeholder="选填" maxlength="500" data-form="aiForm" data-field="notes" bindinput="onFormInput" />
-        </view>
-        <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onGenerateAiPlan">
-          {{submitting ? 'AI 正在排期（约 10–30 秒）…' : '开始 AI 生成'}}
-        </button>
+  <!-- AI 生成计划弹窗 -->
+  <view wx:if="{{showAiModal}}" class="modal-mask" catchtap="closeModals">
+    <view class="modal-sheet" catchtap="noop">
+      <view class="modal-header">
+        <text class="modal-title">AI 智能生成计划</text>
+        <text class="modal-close" bindtap="closeModals">取消</text>
       </view>
+      <view class="alert-info">
+        AI 会自动结合你在课表中的固定上课时间与当前未完成负担，生成可执行的 Markdown 任务清单。
+      </view>
+      <view wx:if="{{modalError}}" class="alert-error">{{modalError}}</view>
+      <view class="field">
+        <text class="field-label">计划名称 *</text>
+        <input class="field-input" value="{{aiForm.name}}" placeholder="例如：英语六级备考" maxlength="120" data-form="aiForm" data-field="name" bindinput="onFormInput" />
+      </view>
+      <view class="field">
+        <text class="field-label">学习目标 *</text>
+        <textarea class="field-textarea" value="{{aiForm.goal}}" placeholder="例如：4 周内提升听力与阅读速度，完成真题训练" maxlength="1000" data-form="aiForm" data-field="goal" bindinput="onFormInput" />
+      </view>
+      <view class="row-2">
+        <view class="field col">
+          <text class="field-label">计划周期（周）</text>
+          <input class="field-input" type="number" value="{{aiForm.weeks}}" placeholder="4" data-form="aiForm" data-field="weeks" bindinput="onFormInput" />
+        </view>
+        <view class="field col">
+          <text class="field-label">每日投入（小时）</text>
+          <input class="field-input" type="digit" value="{{aiForm.hoursPerDay}}" placeholder="1.5" data-form="aiForm" data-field="hoursPerDay" bindinput="onFormInput" />
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">补充说明（教材 / 弱项，选填）</text>
+        <input class="field-input" value="{{aiForm.notes}}" placeholder="选填" maxlength="500" data-form="aiForm" data-field="notes" bindinput="onFormInput" />
+      </view>
+      <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onGenerateAiPlan">
+        {{submitting ? 'AI 正在排期（约 10–30 秒）…' : '开始 AI 生成'}}
+      </button>
     </view>
+  </view>
+
+  <!-- 新建 / 编辑文档弹窗 -->
+  <view wx:if="{{showDocEditor}}" class="modal-mask" catchtap="closeModals">
+    <view class="modal-sheet" catchtap="noop">
+      <view class="modal-header">
+        <text class="modal-title">{{editingDocId ? '编辑学习文档' : '新建 Markdown 文档'}}</text>
+        <text class="modal-close" bindtap="closeModals">取消</text>
+      </view>
+      <view wx:if="{{modalError}}" class="alert-error">{{modalError}}</view>
+      <view class="field">
+        <text class="field-label">文档标题 *</text>
+        <input
+          class="field-input"
+          value="{{docForm.title}}"
+          placeholder="例如：概率论第三章笔记"
+          maxlength="120"
+          data-form="docForm"
+          data-field="title"
+          bindinput="onFormInput"
+        />
+      </view>
+      <view class="field">
+        <view class="doc-editor-label-row">
+          <text class="field-label">Markdown 正文</text>
+          <view class="doc-md-bar">
+            <text class="doc-md-chip" data-snippet="# " bindtap="onInsertMdSnippet"># 标题</text>
+            <text class="doc-md-chip" data-snippet="## " bindtap="onInsertMdSnippet">## 小节</text>
+            <text class="doc-md-chip" data-snippet="- " bindtap="onInsertMdSnippet">- 列表</text>
+            <text class="doc-md-chip" data-snippet="- [ ] " bindtap="onInsertMdSnippet">待办</text>
+          </view>
+        </view>
+        <textarea
+          class="field-textarea doc-editor-textarea"
+          value="{{docForm.content}}"
+          placeholder="支持 Markdown 标题、列表、待办清单与代码块，保存后自动与网页端同步"
+          maxlength="-1"
+          cursor-spacing="24"
+          data-form="docForm"
+          data-field="content"
+          bindinput="onFormInput"
+        />
+      </view>
+      <button class="btn-primary" loading="{{savingDoc}}" disabled="{{savingDoc}}" bindtap="onSaveDoc">
+        {{savingDoc ? '保存中…' : (editingDocId ? '保存修改' : '创建文档')}}
+      </button>
+    </view>
+  </view>
+
+  <!-- 文档正文阅读弹层 -->
+  <view wx:if="{{showDocReader}}" class="modal-mask" catchtap="closeDocReader">
+    <view class="modal-sheet" catchtap="noop">
+      <view class="modal-header">
+        <text class="modal-title doc-reader-title">{{readingDoc ? readingDoc.title : '正在读取文档…'}}</text>
+        <text class="modal-close" bindtap="closeDocReader">关闭</text>
+      </view>
+
+      <view wx:if="{{loadingDocContent}}" class="empty-box">
+        <text class="empty-desc">正在加载文档正文…</text>
+      </view>
+
+      <block wx:elif="{{readingDoc}}">
+        <view class="doc-reader-meta">
+          <text class="ctx-pill">共 {{readingDoc.charCount}} 字</text>
+          <view class="doc-reader-actions">
+            <text class="doc-reader-link" bindtap="copyReadingDoc">复制</text>
+            <text wx:if="{{!readingDoc.readOnly}}" class="doc-reader-link" bindtap="openEditDocFromReader">编辑</text>
+            <button class="btn-primary doc-ask-btn" hover-class="tap-bounce" bindtap="askAiWithReadingDoc">带着去问 AI</button>
+          </view>
+        </view>
+        <scroll-view scroll-y class="doc-reader-scroll">
+          <view wx:for="{{readingDocBlocks}}" wx:key="index" class="blk blk-{{item.type}}">
+            <text wx:if="{{item.type === 'task'}}" user-select>{{item.done ? '☑ ' : '☐ '}}{{item.text}}</text>
+            <text wx:elif="{{item.type === 'bullet'}}" user-select>• {{item.text}}</text>
+            <text wx:elif="{{item.type === 'ordered'}}" user-select>{{item.index}}. {{item.text}}</text>
+            <text wx:elif="{{item.type === 'quote'}}" user-select>{{item.text}}</text>
+            <text wx:else user-select>{{item.text}}</text>
+          </view>
+        </scroll-view>
+      </block>
+    </view>
+  </view>
 
   <theme-picker
     visible="{{showThemePicker}}"

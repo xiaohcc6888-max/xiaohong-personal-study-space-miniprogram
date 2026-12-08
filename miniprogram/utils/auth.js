@@ -29,6 +29,8 @@ function clearAccountScopedData() {
   removeStorage(STORAGE_KEYS.AI_OPEN_PANEL);
   removeStorage(STORAGE_KEYS.FOCUS_TARGET);
   removeStorage(STORAGE_KEYS.AI_PENDING_PROMPT);
+  removeStorage(STORAGE_KEYS.PLANS_OPEN_TAB);
+  removeStorage(STORAGE_KEYS.AI_ATTACH_DOC);
 }
 
 function saveSession(token, user) {

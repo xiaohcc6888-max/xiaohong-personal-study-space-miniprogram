@@ -11,6 +11,8 @@ const STORAGE_KEYS = {
   AI_OPEN_PANEL: "study_mp_ai_open_panel",
   FOCUS_TARGET: "study_mp_focus_target",
   AI_PENDING_PROMPT: "study_mp_ai_pending_prompt",
+  PLANS_OPEN_TAB: "study_mp_plans_open_tab",
+  AI_ATTACH_DOC: "study_mp_ai_attach_doc",
 };
 
 function readStorage(key) {

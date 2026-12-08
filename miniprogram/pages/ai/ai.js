@@ -147,11 +147,32 @@ Page({
     if (!auth.ensureLoggedIn()) return;
     const pendingPanel = readStorage(STORAGE_KEYS.AI_OPEN_PANEL);
     const pendingPrompt = readStorage(STORAGE_KEYS.AI_PENDING_PROMPT);
+    const pendingAttachDoc = readStorage(STORAGE_KEYS.AI_ATTACH_DOC);
     if (pendingPanel) removeStorage(STORAGE_KEYS.AI_OPEN_PANEL);
     if (pendingPrompt) removeStorage(STORAGE_KEYS.AI_PENDING_PROMPT);
+    if (pendingAttachDoc) removeStorage(STORAGE_KEYS.AI_ATTACH_DOC);
 
     this.loadInitial().then(() => {
-      if (pendingPanel === "docs") {
+      if (pendingAttachDoc && pendingAttachDoc.id) {
+        const title = pendingAttachDoc.title || "学习文档";
+        this.setData({
+          showDocPicker: false,
+          showDocReader: false,
+          showAuditDrawer: false,
+          attachedDoc: {
+            id: pendingAttachDoc.id,
+            title,
+            sourceType: pendingAttachDoc.sourceType || "DOC",
+            charCount: Number(pendingAttachDoc.charCount) || 0,
+            pageCount: null,
+          },
+          inputText:
+            this.data.inputText ||
+            `请帮我总结《${title}》的核心重点，并给出可执行的复习建议`,
+          suggestions: DOC_SUGGESTIONS,
+        });
+        wx.showToast({ title: "已挂载文档，可直接发送提问", icon: "none" });
+      } else if (pendingPanel === "docs") {
         this.openSavedDocsPicker();
       } else if (pendingPanel === "audit") {
         this.openAuditDrawer();
