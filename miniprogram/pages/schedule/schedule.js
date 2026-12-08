@@ -54,6 +54,7 @@ Page({
     errorMsg: "",
 
     showAddModal: false,
+    editingCourseId: "",
     submitting: false,
     formError: "",
     form: buildDefaultForm(1),
@@ -259,13 +260,34 @@ Page({
   openAddModal() {
     this.setData({
       showAddModal: true,
+      editingCourseId: "",
       formError: "",
       form: buildDefaultForm(this.data.selectedDay),
     });
   },
 
+  openEditModal(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    const course = (this.data.courses || []).find((c) => c.id === id);
+    if (!course) return;
+    this.setData({
+      showAddModal: true,
+      editingCourseId: course.id,
+      formError: "",
+      form: {
+        weekday: Number(course.weekday) || 1,
+        courseName: course.courseName || "",
+        period: course.period || "第1-2节",
+        startTime: course.startTime || "08:05",
+        endTime: course.endTime || "09:35",
+        classroom: course.classroom || "",
+        teacher: course.teacher || "",
+      },
+    });
+  },
+
   closeAddModal() {
-    this.setData({ showAddModal: false, formError: "" });
+    this.setData({ showAddModal: false, editingCourseId: "", formError: "" });
   },
 
   openOcrModal() {
@@ -604,15 +626,24 @@ Page({
       teacher: form.teacher.trim() || null,
     };
 
-    api
-      .post("/api/schedule", payload)
+    const editingId = this.data.editingCourseId || "";
+    const reqPromise = editingId
+      ? api.patch(`/api/schedule/${encodeURIComponent(editingId)}`, payload)
+      : api.post("/api/schedule", payload);
+
+    reqPromise
       .then((res) => {
         this._submittingCourseLock = false;
-        const created = res && res.course;
-        const nextList = created ? this.data.courses.concat([created]) : this.data.courses;
+        const saved = res && res.course;
+        let nextList = this.data.courses;
+        if (saved) {
+          nextList = editingId
+            ? this.data.courses.map((c) => (c.id === editingId ? saved : c))
+            : this.data.courses.concat([saved]);
+        }
         this.computeViews(nextList, payload.weekday);
-        this.setData({ submitting: false, showAddModal: false });
-        wx.showToast({ title: "课程已保存", icon: "success" });
+        this.setData({ submitting: false, showAddModal: false, editingCourseId: "" });
+        wx.showToast({ title: editingId ? "课程修改已保存" : "课程已保存", icon: "success" });
       })
       .catch((apiErr) => {
         this._submittingCourseLock = false;

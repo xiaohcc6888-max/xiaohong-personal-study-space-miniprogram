@@ -238,14 +238,22 @@ button.add-btn:not([size='mini']) {
   font-size: 22rpx;
   font-weight: 600;
   color: var(--mp-accent);
-  padding: 10rpx 12rpx;
+  padding: 10rpx 10rpx;
+  flex-shrink: 0;
+}
+
+.course-edit {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--mp-ink);
+  padding: 10rpx 10rpx;
   flex-shrink: 0;
 }
 
 .course-del {
   font-size: 23rpx;
   color: var(--mp-danger);
-  padding: 10rpx 12rpx;
+  padding: 10rpx 10rpx;
   flex-shrink: 0;
 }
 

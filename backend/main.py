@@ -310,6 +310,16 @@ def add_course(data: CourseInput,auth=Depends(current),session=Depends(db)):
     return wire({"course":course})
 
 
+@app.patch("/api/schedule/{key}")
+def update_course(key:str,data: CourseInput,auth=Depends(current),session=Depends(db)):
+    if data.endTime<=data.startTime:
+        raise HTTPException(400,"结束时间应晚于开始时间")
+    uid=auth["user"]["id"];owned(session,"CourseSchedule",key,uid)
+    course=change(session,"CourseSchedule",key,data.model_dump())
+    session.commit();cache.invalidate(uid)
+    return wire({"course":course})
+
+
 @app.delete("/api/schedule/{key}")
 def delete_course(key:str,auth=Depends(current),session=Depends(db)):
     uid=auth["user"]["id"];owned(session,"CourseSchedule",key,uid)
@@ -977,9 +987,22 @@ def cancel_run(key:str,auth=Depends(current),session=Depends(db)):
 
 
 @app.get("/api/agent/decisions")
-def decisions(auth=Depends(current),session=Depends(db)):
-    items=user_rows(session,"AgentDecision",auth["user"]["id"],["createdAt"])
-    return wire({"decisions":items[:100],"stats":{"total":len(items),"executed":sum(x["status"]=="executed" for x in items)}})
+def decisions(limit:int=100,status:str|None=None,type:str|None=None,auth=Depends(current),session=Depends(db)):
+    all_items=user_rows(session,"AgentDecision",auth["user"]["id"],["createdAt"])
+    items=all_items
+    if status:
+        items=[x for x in items if x.get("status")==status]
+    if type:
+        items=[x for x in items if str(x.get("type") or "")==type or str(x.get("type") or "").startswith(type)]
+    limit=max(1,min(limit,100))
+    return wire({
+        "decisions":items[:limit],
+        "stats":{
+            "total":len(all_items),
+            "executed":sum(x.get("status")=="executed" for x in all_items),
+            "rejected":sum(x.get("status")=="rejected" for x in all_items),
+        },
+    })
 
 
 @app.patch("/api/agent/decisions/{key}")

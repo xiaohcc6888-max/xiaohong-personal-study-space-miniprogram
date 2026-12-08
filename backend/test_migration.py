@@ -917,6 +917,111 @@ class MigrationTests(unittest.TestCase):
         self.assertIn('反向传播', tool_reply_msg)
         self.assertNotIn('SECRET_B_DOC', tool_reply_msg)
 
+    def test_schedule_edit_and_agent_decisions_filter(self):
+        # 1. Create course and edit it via PATCH + POST override
+        created = self.a.post(
+            '/api/schedule',
+            json={
+                'weekday': 2,
+                'courseName': '移动项目开发',
+                'period': '第3-4节',
+                'startTime': '09:45',
+                'endTime': '11:25',
+                'classroom': '勤园21-103',
+                'teacher': '马老师',
+            },
+        )
+        self.assertEqual(created.status_code, 201, created.text)
+        cid = created.json()['course']['id']
+
+        edited = self.a.patch(
+            f'/api/schedule/{cid}',
+            json={
+                'weekday': 4,
+                'courseName': '移动项目开发实训',
+                'period': '第6-7节',
+                'startTime': '13:20',
+                'endTime': '14:55',
+                'classroom': '恕园12-404',
+                'teacher': '马国春',
+            },
+        )
+        self.assertEqual(edited.status_code, 200, edited.text)
+        self.assertEqual(edited.json()['course']['weekday'], 4)
+        self.assertEqual(edited.json()['course']['classroom'], '恕园12-404')
+
+        # MiniProgram method-override PATCH support
+        edited_mp = self.a.post(
+            f'/api/schedule/{cid}',
+            json={
+                'weekday': 4,
+                'courseName': '移动项目开发',
+                'period': '第6-7节',
+                'startTime': '13:20',
+                'endTime': '14:55',
+                'classroom': '勤园21-103',
+                'teacher': '马国春',
+            },
+            headers={'X-HTTP-Method-Override': 'PATCH'},
+        )
+        self.assertEqual(edited_mp.status_code, 200, edited_mp.text)
+        self.assertEqual(edited_mp.json()['course']['courseName'], '移动项目开发')
+
+        # Invalid time range -> 400; cross-user edit -> 404
+        bad_time = self.a.patch(
+            f'/api/schedule/{cid}',
+            json={
+                'weekday': 4,
+                'courseName': '移动项目开发',
+                'period': '第6-7节',
+                'startTime': '15:00',
+                'endTime': '14:00',
+            },
+        )
+        self.assertEqual(bad_time.status_code, 400)
+        self.assertEqual(
+            self.b.patch(
+                f'/api/schedule/{cid}',
+                json={
+                    'weekday': 1,
+                    'courseName': '越权修改',
+                    'period': '第1-2节',
+                    'startTime': '08:05',
+                    'endTime': '09:35',
+                },
+            ).status_code,
+            404,
+        )
+
+        # 2. AgentDecision filtering and executed/rejected stats
+        uid_a = self.a.get('/api/auth/get-session').json()['user']['id']
+        with Session() as session:
+            main.create(session, 'AgentDecision', {
+                'userId': uid_a,
+                'type': 'tool:add_todo',
+                'reason': '已添加待办：测试审计日志',
+                'action': {'tool': 'add_todo', 'ok': True},
+                'status': 'executed',
+            })
+            main.create(session, 'AgentDecision', {
+                'userId': uid_a,
+                'type': 'tool:delete_all',
+                'reason': '已拦截未授权操作：删除类动作请手动确认',
+                'action': {'tool': 'delete_all', 'ok': False},
+                'status': 'rejected',
+            })
+            session.commit()
+
+        all_res = self.a.get('/api/agent/decisions').json()
+        self.assertEqual(all_res['stats']['total'], 2)
+        self.assertEqual(all_res['stats']['executed'], 1)
+        self.assertEqual(all_res['stats']['rejected'], 1)
+        rej_only = self.a.get('/api/agent/decisions', params={'status': 'rejected'}).json()
+        self.assertEqual(len(rej_only['decisions']), 1)
+        self.assertEqual(rej_only['decisions'][0]['type'], 'tool:delete_all')
+        todo_only = self.a.get('/api/agent/decisions', params={'type': 'tool:add_todo'}).json()
+        self.assertEqual(len(todo_only['decisions']), 1)
+
 
 class CacheTests(unittest.TestCase):
     def test_redis_isolation_invalidation_and_shared_limit(self):

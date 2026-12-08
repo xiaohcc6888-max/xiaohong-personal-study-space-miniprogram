@@ -4,6 +4,7 @@ const statsUtil = require("../../utils/stats");
 const themeUtil = require("../../utils/theme");
 const ambient = require("../../utils/ambient");
 const validate = require("../../utils/validate");
+const { STORAGE_KEYS, writeStorage } = require("../../utils/config");
 
 Page({
   data: {
@@ -102,6 +103,16 @@ Page({
 
   goPlans() {
     wx.switchTab({ url: "/pages/plans/plans" });
+  },
+
+  openDocsInAi() {
+    writeStorage(STORAGE_KEYS.AI_OPEN_PANEL, "docs");
+    wx.switchTab({ url: "/pages/ai/ai" });
+  },
+
+  openAuditInAi() {
+    writeStorage(STORAGE_KEYS.AI_OPEN_PANEL, "audit");
+    wx.switchTab({ url: "/pages/ai/ai" });
   },
 
   openPlan(e) {
