@@ -8,6 +8,7 @@ const STORAGE_KEYS = {
   PENDING_FOCUS: "study_mp_pending_focus",
   CONVERSATION_ID: "study_mp_conversation_id",
   AGENT_FOCUS_PRESET: "study_mp_agent_focus_preset",
+  AI_OPEN_PANEL: "study_mp_ai_open_panel",
 };
 
 function readStorage(key) {

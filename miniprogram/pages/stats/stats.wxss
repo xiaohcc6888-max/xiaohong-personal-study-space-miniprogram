@@ -180,6 +180,26 @@ button.cover-back-btn:not([size='mini']) {
   color: var(--mp-muted);
 }
 
+.quick-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 20rpx 0;
+  border-top: 2rpx solid var(--mp-soft-border);
+}
+
+.quick-link-row:first-of-type {
+  border-top: none;
+  padding-top: 4rpx;
+}
+
+.quick-link-name {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--mp-ink);
+}
+
 .bar-day--today {
   color: var(--mp-accent);
 }

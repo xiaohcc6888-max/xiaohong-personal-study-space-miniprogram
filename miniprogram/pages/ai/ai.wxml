@@ -2,7 +2,7 @@
   <view class="theme-bg-layer">
     <image class="theme-bg-img" mode="aspectFill" src="{{themeImage}}" />
     <view class="theme-bg-scrim" />
-    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !showHistory && !showDocPicker}}" />
+    <ambient-canvas id="ambientCanvas" theme-key="{{themeKey}}" active="{{pageActive && !showThemePicker && !showHistory && !showDocPicker && !showDocReader && !showAuditDrawer}}" />
   </view>
 
   <view class="ai-page {{pageReady ? 'page-shell--show' : 'page-shell--hidden'}}">
@@ -18,8 +18,9 @@
             <image class="theme-pill-thumb" mode="aspectFill" src="{{themeImage}}" />
             <view class="theme-pill-chevron" />
           </view>
-          <button class="btn-ghost" hover-class="tap-bounce" bindtap="openHistory">历史({{conversations.length}})</button>
-          <button class="btn-ghost" hover-class="tap-bounce" bindtap="startNewChat">新对话</button>
+          <button class="btn-ghost top-mini-btn" hover-class="tap-bounce" bindtap="openAuditDrawer">审计</button>
+          <button class="btn-ghost top-mini-btn" hover-class="tap-bounce" bindtap="openHistory">历史({{conversations.length}})</button>
+          <button class="btn-ghost top-mini-btn" hover-class="tap-bounce" bindtap="startNewChat">新对话</button>
         </view>
       </view>
 
@@ -210,12 +211,15 @@
       </view>
     </view>
 
-  <!-- 已导入文档选择抽屉 -->
+  <!-- 已导入文档选择与管理抽屉 -->
   <view wx:if="{{showDocPicker}}" class="modal-mask" catchtap="closeDocPicker">
       <view class="modal-sheet" catchtap="noop">
         <view class="modal-header">
-          <text class="modal-title">选择学习文档（Word / PDF / MD）</text>
-          <text class="modal-close" bindtap="closeDocPicker">关闭</text>
+          <text class="modal-title">学习文档（Word / PDF / MD）</text>
+          <view class="modal-header-actions">
+            <text class="doc-header-upload" bindtap="chooseAndUploadDocument">+ 上传</text>
+            <text class="modal-close" bindtap="closeDocPicker">关闭</text>
+          </view>
         </view>
 
         <view wx:if="{{loadingDocs}}" class="empty-box">
@@ -223,7 +227,7 @@
         </view>
 
         <view wx:elif="{{!userDocs.length}}" class="empty-box">
-          <text class="empty-desc">暂无已导入文档，可点击「上传新文档」从微信聊天直接导入 Word 或 PDF。</text>
+          <text class="empty-desc">暂无已导入文档，可点击「上传 Word / PDF」从微信聊天直接导入。</text>
           <button class="btn-primary picker-upload-btn" bindtap="chooseAndUploadDocument">上传 Word / PDF</button>
         </view>
 
@@ -232,14 +236,96 @@
             wx:for="{{userDocs}}"
             wx:key="id"
             class="conv-item {{attachedDoc && attachedDoc.id === item.id ? 'conv-item--active' : ''}}"
-            data-id="{{item.id}}"
-            data-title="{{item.title}}"
-            bindtap="selectSavedDoc"
           >
-            <view class="conv-main">
+            <view class="conv-main" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="selectSavedDoc">
               <text class="conv-name">{{item.title || '未命名文档'}}</text>
             </view>
-            <text class="doc-pick-action">{{attachedDoc && attachedDoc.id === item.id ? '已挂载' : '使用'}}</text>
+            <view class="doc-row-actions">
+              <text class="doc-pick-action" data-id="{{item.id}}" catchtap="openDocReader">阅读</text>
+              <text class="doc-pick-action" data-id="{{item.id}}" data-title="{{item.title}}" catchtap="selectSavedDoc">{{attachedDoc && attachedDoc.id === item.id ? '已挂载' : '问AI'}}</text>
+              <text class="conv-del" data-id="{{item.id}}" data-title="{{item.title}}" catchtap="deleteSavedDoc">删</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+  <!-- 文档正文阅读弹层 -->
+  <view wx:if="{{showDocReader}}" class="modal-mask" catchtap="closeDocReader">
+      <view class="modal-sheet" catchtap="noop">
+        <view class="modal-header">
+          <text class="modal-title doc-reader-title">{{readingDoc ? readingDoc.title : '正在读取文档…'}}</text>
+          <text class="modal-close" bindtap="closeDocReader">关闭</text>
+        </view>
+
+        <view wx:if="{{loadingDocContent}}" class="empty-box">
+          <text class="empty-desc">正在加载文档正文…</text>
+        </view>
+
+        <block wx:elif="{{readingDoc}}">
+          <view class="doc-reader-meta">
+            <text class="ctx-pill">共 {{readingDoc.charCount}} 字</text>
+            <text class="doc-header-upload" bindtap="copyReadingDoc">复制全文</text>
+            <button class="btn-primary doc-ask-btn" hover-class="tap-bounce" bindtap="askAiWithReadingDoc">带着去问 AI</button>
+          </view>
+          <scroll-view scroll-y class="doc-reader-scroll">
+            <view wx:for="{{readingDocBlocks}}" wx:key="index" class="blk blk-{{item.type}}">
+              <text wx:if="{{item.type === 'task'}}" user-select>{{item.done ? '☑ ' : '☐ '}}{{item.text}}</text>
+              <text wx:elif="{{item.type === 'bullet'}}" user-select>• {{item.text}}</text>
+              <text wx:elif="{{item.type === 'ordered'}}" user-select>{{item.index}}. {{item.text}}</text>
+              <text wx:elif="{{item.type === 'quote'}}" user-select>{{item.text}}</text>
+              <text wx:else user-select>{{item.text}}</text>
+            </view>
+          </scroll-view>
+        </block>
+      </view>
+    </view>
+
+  <!-- AI 操作审计记录抽屉 -->
+  <view wx:if="{{showAuditDrawer}}" class="modal-mask" catchtap="closeAuditDrawer">
+      <view class="modal-sheet" catchtap="noop">
+        <view class="modal-header">
+          <text class="modal-title">AI 操作审计与安全日志</text>
+          <text class="modal-close" bindtap="closeAuditDrawer">关闭</text>
+        </view>
+
+        <view class="audit-stats-row">
+          <view class="audit-stat-box">
+            <text class="audit-stat-val">{{auditStats.total}}</text>
+            <text class="audit-stat-label">总操作</text>
+          </view>
+          <view class="audit-stat-box audit-stat-box--ok">
+            <text class="audit-stat-val">{{auditStats.executed}}</text>
+            <text class="audit-stat-label">已执行</text>
+          </view>
+          <view class="audit-stat-box audit-stat-box--err">
+            <text class="audit-stat-val">{{auditStats.rejected}}</text>
+            <text class="audit-stat-label">已拦截</text>
+          </view>
+        </view>
+
+        <view class="audit-filter-row">
+          <text class="audit-filter-pill {{auditFilter === 'all' ? 'audit-filter-pill--active' : ''}}" data-filter="all" bindtap="onSelectAuditFilter">全部</text>
+          <text class="audit-filter-pill {{auditFilter === 'executed' ? 'audit-filter-pill--active' : ''}}" data-filter="executed" bindtap="onSelectAuditFilter">已执行</text>
+          <text class="audit-filter-pill {{auditFilter === 'rejected' ? 'audit-filter-pill--active' : ''}}" data-filter="rejected" bindtap="onSelectAuditFilter">已拦截</text>
+        </view>
+
+        <view wx:if="{{loadingAudit}}" class="empty-box">
+          <text class="empty-desc">正在读取审计记录…</text>
+        </view>
+
+        <view wx:elif="{{!filteredAuditItems.length}}" class="empty-box">
+          <text class="empty-desc">暂无符合条件的操作记录，让 AI 建计划、加待办或读文档后会记录在此。</text>
+        </view>
+
+        <view wx:else class="audit-list">
+          <view wx:for="{{filteredAuditItems}}" wx:key="id" class="audit-item">
+            <view class="audit-item-head">
+              <text class="audit-tool-tag {{item.isRejected ? 'audit-tool-tag--err' : 'audit-tool-tag--ok'}}">{{item.toolLabel}}</text>
+              <text class="audit-status-text {{item.isRejected ? 'audit-status-text--err' : ''}}">{{item.statusText}}</text>
+              <text class="audit-time">{{item.timeText}}</text>
+            </view>
+            <text class="audit-reason">{{item.reason}}</text>
           </view>
         </view>
       </view>

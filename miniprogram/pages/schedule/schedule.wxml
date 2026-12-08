@@ -117,12 +117,9 @@
             </view>
           </view>
           <view class="course-actions">
-            <view class="course-remind" data-id="{{item.id}}" catchtap="onRemindCourse">
-              提醒
-            </view>
-            <view class="course-del" data-id="{{item.id}}" data-name="{{item.courseName}}" catchtap="onDeleteCourse">
-              删除
-            </view>
+            <view class="course-edit" data-id="{{item.id}}" catchtap="openEditModal">编辑</view>
+            <view class="course-remind" data-id="{{item.id}}" catchtap="onRemindCourse">提醒</view>
+            <view class="course-del" data-id="{{item.id}}" data-name="{{item.courseName}}" catchtap="onDeleteCourse">删除</view>
           </view>
         </view>
       </view>
@@ -158,6 +155,7 @@
                   <text wx:if="{{c.teacher}}" class="week-sub-item">· {{c.teacher}}</text>
                 </view>
               </view>
+              <text class="course-edit" data-id="{{c.id}}" catchtap="openEditModal">改</text>
               <text class="course-remind" data-id="{{c.id}}" catchtap="onRemindCourse">提醒</text>
               <text class="course-del" data-id="{{c.id}}" data-name="{{c.courseName}}" catchtap="onDeleteCourse">删</text>
             </view>
@@ -167,11 +165,11 @@
     </view>
   </view>
 
-  <!-- 添加课程弹层 -->
+  <!-- 添加 / 编辑课程弹层 -->
   <view wx:if="{{showAddModal}}" class="modal-mask" catchtap="closeAddModal">
       <view class="modal-sheet" catchtap="noop">
         <view class="modal-header">
-          <text class="modal-title">添加课程</text>
+          <text class="modal-title">{{editingCourseId ? '编辑课程' : '添加课程'}}</text>
           <text class="modal-close" bindtap="closeAddModal">取消</text>
         </view>
 
@@ -238,7 +236,7 @@
         </view>
 
         <button class="btn-primary" hover-class="tap-bounce" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmitCourse">
-          {{submitting ? '保存中…' : '保存到云端课表'}}
+          {{submitting ? '保存中…' : (editingCourseId ? '保存修改' : '保存到云端课表')}}
         </button>
       </view>
     </view>

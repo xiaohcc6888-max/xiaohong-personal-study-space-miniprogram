@@ -51,10 +51,10 @@
       <text class="kpi-unit">/ {{summary.totalTasks}}</text>
       <text class="kpi-label">计划任务完成（{{summary.overallProgress}}%）</text>
     </view>
-    <view class="card kpi-card">
+    <view class="card kpi-card" hover-class="tap-bounce" bindtap="openDocsInAi">
       <text class="kpi-val">{{summary.coursesCount}}</text>
       <text class="kpi-unit">门课</text>
-      <text class="kpi-label">{{summary.totalPlans}} 个计划 · {{summary.documentsCount}} 篇文档</text>
+      <text class="kpi-label">{{summary.totalPlans}} 个计划 · {{summary.documentsCount}} 篇文档（点击管理）</text>
     </view>
   </view>
 
@@ -129,6 +129,22 @@
         <text class="record-time">{{item.dateLabel}}</text>
         <text class="badge badge-success">+{{item.durationMinutes}} 分钟</text>
       </view>
+    </view>
+  </view>
+
+  <!-- 资料管理与 AI 审计直达 -->
+  <view class="card quick-links-card">
+    <view class="section-header">
+      <text class="section-title">文档与智能体审计</text>
+      <text class="muted">可追溯每一笔写入与拦截</text>
+    </view>
+    <view class="quick-link-row" hover-class="tap-bounce" bindtap="openDocsInAi">
+      <text class="quick-link-name">学习文档阅读与管理（Word / PDF / MD）</text>
+      <text class="link-text">{{summary.documentsCount}} 篇 ›</text>
+    </view>
+    <view class="quick-link-row" hover-class="tap-bounce" bindtap="openAuditInAi">
+      <text class="quick-link-name">AI 操作审计与安全拦截日志</text>
+      <text class="link-text">查看记录 ›</text>
     </view>
   </view>
 

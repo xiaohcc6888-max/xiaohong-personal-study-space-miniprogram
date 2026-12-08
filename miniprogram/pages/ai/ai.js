@@ -12,6 +12,57 @@ const DEFAULT_SUGGESTIONS = ["今天先做什么", "帮我安排今晚", "新建
 const DOC_SUGGESTIONS = ["总结这份文档的核心重点", "提炼考前复习要点与自测题", "根据这份文档建一个复习计划", "逐章梳理知识框架"];
 const MAX_DOC_UPLOAD_BYTES = 10 * 1024 * 1024;
 
+const AUDIT_TOOL_LABELS = {
+  "tool:create_plan": "新建计划",
+  "tool:add_plan_task": "追加任务",
+  "tool:update_plan_task": "修改任务",
+  "tool:toggle_plan_task": "勾选任务",
+  "tool:add_todo": "新增待办",
+  "tool:update_todo": "修改待办",
+  "tool:toggle_todo": "勾选待办",
+  "tool:add_course": "添加课程",
+  "tool:prepare_focus": "专注预设",
+  "tool:read_document": "读取文档",
+  PLAN_ADJUST: "计划调整",
+  TASK_CREATE: "新建任务",
+  REMINDER: "提醒",
+  ANALYSIS: "分析",
+};
+
+function formatAuditTime(iso) {
+  if (!iso) return "";
+  const raw = String(iso).trim();
+  const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? raw : `${raw}Z`;
+  const ts = Date.parse(normalized);
+  if (Number.isNaN(ts)) return "";
+  const bj = new Date(ts + 8 * 3600000);
+  const pad = (n) => (n < 10 ? `0${n}` : String(n));
+  return `${pad(bj.getUTCMonth() + 1)}-${pad(bj.getUTCDate())} ${pad(bj.getUTCHours())}:${pad(bj.getUTCMinutes())}`;
+}
+
+function mapAuditItem(item) {
+  const status = item.status || "executed";
+  const rawType = String(item.type || "");
+  const isRejected = status === "rejected";
+  const toolLabel = AUDIT_TOOL_LABELS[rawType] || (isRejected ? "安全拦截" : "智能操作");
+  return {
+    id: item.id,
+    status,
+    isExecuted: status === "executed",
+    isRejected,
+    toolLabel,
+    statusText: isRejected ? "已拦截" : "已执行",
+    reason: item.reason || toolLabel,
+    timeText: formatAuditTime(item.createdAt),
+  };
+}
+
+function filterAuditItems(items, filterKey) {
+  if (filterKey === "executed") return items.filter((i) => i.isExecuted);
+  if (filterKey === "rejected") return items.filter((i) => i.isRejected);
+  return items;
+}
+
 function inferDocExt(filename) {
   const m = /\.([a-z0-9]+)$/i.exec(String(filename || "").trim());
   return m ? m[1].toUpperCase() : "DOC";
@@ -74,6 +125,16 @@ Page({
     showDocPicker: false,
     userDocs: [],
     loadingDocs: false,
+    showDocReader: false,
+    loadingDocContent: false,
+    readingDoc: null,
+    readingDocBlocks: [],
+    showAuditDrawer: false,
+    loadingAudit: false,
+    auditFilter: "all",
+    auditItems: [],
+    filteredAuditItems: [],
+    auditStats: { total: 0, executed: 0, rejected: 0 },
   },
 
   onLoad() {
@@ -85,6 +146,15 @@ Page({
     this.setData({ pageActive: true, pageReady: true });
     if (!auth.ensureLoggedIn()) return;
     this.loadInitial();
+    const pendingPanel = readStorage(STORAGE_KEYS.AI_OPEN_PANEL);
+    if (pendingPanel) {
+      removeStorage(STORAGE_KEYS.AI_OPEN_PANEL);
+      if (pendingPanel === "docs") {
+        this.openSavedDocsPicker();
+      } else if (pendingPanel === "audit") {
+        this.openAuditDrawer();
+      }
+    }
   },
 
   onHide() {
@@ -466,6 +536,150 @@ Page({
     this.setData({
       attachedDoc: null,
       suggestions: ctx && ctx.suggestions && ctx.suggestions.length ? ctx.suggestions : DEFAULT_SUGGESTIONS,
+    });
+  },
+
+  openDocReader(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    if (!id) return;
+    this.setData({
+      showDocReader: true,
+      loadingDocContent: true,
+      readingDoc: null,
+      readingDocBlocks: [],
+    });
+    api
+      .get(`/api/documents/${encodeURIComponent(id)}`)
+      .then((res) => {
+        const doc = (res && res.document) || {};
+        const content = String(doc.content || "");
+        this.setData({
+          loadingDocContent: false,
+          readingDoc: {
+            id: doc.id,
+            title: doc.title || "未命名文档",
+            content,
+            charCount: content.length,
+          },
+          readingDocBlocks: markdown.parseMarkdownBlocks(content || "（文档内容为空）"),
+        });
+      })
+      .catch((err) => {
+        this.setData({ loadingDocContent: false, showDocReader: false });
+        wx.showToast({ title: (err && err.message) || "读取文档失败", icon: "none" });
+      });
+  },
+
+  closeDocReader() {
+    this.setData({ showDocReader: false });
+  },
+
+  copyReadingDoc() {
+    const content = this.data.readingDoc && this.data.readingDoc.content;
+    if (!content) return;
+    wx.setClipboardData({
+      data: content,
+      success() {
+        wx.showToast({ title: "已复制全文", icon: "success" });
+      },
+    });
+  },
+
+  askAiWithReadingDoc() {
+    const doc = this.data.readingDoc;
+    if (!doc || !doc.id) return;
+    this.setData({
+      showDocReader: false,
+      showDocPicker: false,
+      attachedDoc: {
+        id: doc.id,
+        title: doc.title,
+        sourceType: "DOC",
+        charCount: doc.charCount || 0,
+        pageCount: null,
+      },
+      inputText: this.data.inputText || `请帮我总结《${doc.title}》的核心重点并梳理复习建议`,
+      suggestions: DOC_SUGGESTIONS,
+    });
+    wx.showToast({ title: "已挂载，可点击发送提问", icon: "none" });
+  },
+
+  deleteSavedDoc(e) {
+    const { id, title } = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    this._deletingDocIds = this._deletingDocIds || {};
+    if (!id || this._deletingDocIds[id]) return;
+    wx.showModal({
+      title: "删除文档",
+      content: `确定要删除「${title || "该文档"}」吗？删除后无法恢复。`,
+      confirmColor: "#cf3a47",
+      success: (res) => {
+        if (!res.confirm || this._deletingDocIds[id]) return;
+        this._deletingDocIds[id] = true;
+        api
+          .del(`/api/documents/${encodeURIComponent(id)}`)
+          .then(() => {
+            delete this._deletingDocIds[id];
+            const nextDocs = (this.data.userDocs || []).filter((d) => d.id !== id);
+            const patch = { userDocs: nextDocs };
+            if (this.data.attachedDoc && this.data.attachedDoc.id === id) {
+              patch.attachedDoc = null;
+              const ctx = this.data.context;
+              patch.suggestions = ctx && ctx.suggestions && ctx.suggestions.length ? ctx.suggestions : DEFAULT_SUGGESTIONS;
+            }
+            if (this.data.readingDoc && this.data.readingDoc.id === id) {
+              patch.showDocReader = false;
+              patch.readingDoc = null;
+            }
+            this.setData(patch);
+            wx.showToast({ title: "文档已删除", icon: "success" });
+          })
+          .catch((err) => {
+            delete this._deletingDocIds[id];
+            wx.showToast({ title: (err && err.message) || "删除失败", icon: "none" });
+          });
+      },
+    });
+  },
+
+  openAuditDrawer() {
+    this.setData({ showAuditDrawer: true, loadingAudit: true });
+    api
+      .get("/api/agent/decisions?limit=60")
+      .then((res) => {
+        const rawList = (res && res.decisions) || [];
+        const items = rawList.map(mapAuditItem);
+        const stats = (res && res.stats) || {
+          total: items.length,
+          executed: items.filter((i) => i.isExecuted).length,
+          rejected: items.filter((i) => i.isRejected).length,
+        };
+        const filterKey = this.data.auditFilter || "all";
+        this.setData({
+          loadingAudit: false,
+          auditItems: items,
+          filteredAuditItems: filterAuditItems(items, filterKey),
+          auditStats: {
+            total: Number(stats.total) || 0,
+            executed: Number(stats.executed) || 0,
+            rejected: Number(stats.rejected) || items.filter((i) => i.isRejected).length,
+          },
+        });
+      })
+      .catch((err) => {
+        this.setData({ loadingAudit: false });
+        wx.showToast({ title: (err && err.message) || "加载操作审计失败", icon: "none" });
+      });
+  },
+
+  closeAuditDrawer() {
+    this.setData({ showAuditDrawer: false });
+  },
+
+  onSelectAuditFilter(e) {
+    const filterKey = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.filter) || "all";
+    this.setData({
+      auditFilter: filterKey,
+      filteredAuditItems: filterAuditItems(this.data.auditItems || [], filterKey),
     });
   },
 
