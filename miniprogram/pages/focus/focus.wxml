@@ -7,7 +7,7 @@
     id="ambientCanvas"
     class="{{immersive ? 'ambient-immersive' : ''}}"
     theme-key="{{themeKey}}"
-    active="{{pageActive && !showThemePicker}}"
+    active="{{pageActive && !showThemePicker && !showTaskBindModal}}"
     dense="{{immersive}}"
   />
 
@@ -45,6 +45,8 @@
           <text class="imm-pct">{{progressPercent}}%</text>
         </view>
       </view>
+
+      <text wx:if="{{boundTask}}" class="imm-target-pill">当前目标：{{boundTask.title}}</text>
 
       <text class="imm-quote {{quoteAnimPhase === 1 ? 'quote-fade-a' : (quoteAnimPhase === 2 ? 'quote-fade-b' : '')}}" catchtap="nextQuote">「{{currentQuote}}」</text>
 
@@ -170,6 +172,17 @@
         </view>
       </view>
 
+      <view wx:if="{{boundTask}}" class="focus-target-bar focus-target-bar--bound">
+        <text class="focus-target-tag">{{boundTask.kind === 'plan_task' ? '计划' : '待办'}}</text>
+        <text class="focus-target-title">{{boundTask.title}}</text>
+        <text class="focus-target-action" catchtap="openTaskBindModal">更换</text>
+        <text class="focus-target-clear" catchtap="onClearBoundTask">解绑</text>
+      </view>
+      <view wx:else class="focus-target-bar" hover-class="tap-bounce" catchtap="openTaskBindModal">
+        <text class="focus-target-placeholder">关联本次专注目标（待办 / 计划任务，结束后一键打卡）</text>
+        <text class="focus-target-action">选择 ›</text>
+      </view>
+
       <view class="dial-shell">
         <view class="dial-ring-wrap {{timer.isRunning ? 'dial-ring-wrap--active' : ''}}">
           <view wx:if="{{timer.isRunning}}" class="dial-orbit-halo" />
@@ -263,6 +276,56 @@
       </view>
     </view>
   </view>
+
+  <!-- 专注关联目标选择弹层 -->
+  <view wx:if="{{showTaskBindModal}}" class="modal-mask" catchtap="closeTaskBindModal">
+      <view class="modal-sheet" catchtap="noop">
+        <view class="modal-header">
+          <text class="modal-title">选择本次专注关联任务</text>
+          <text class="modal-close" bindtap="closeTaskBindModal">关闭</text>
+        </view>
+
+        <view wx:if="{{!pendingTodosForBind.length && !pendingPlanTasks.length}}" class="empty-box">
+          <text class="empty-desc">暂无未完成待办或计划任务，可在下方添加待办或到「计划」页拆解任务后再绑定。</text>
+        </view>
+
+        <block wx:else>
+          <view wx:if="{{pendingTodosForBind.length}}" class="bind-group">
+            <text class="bind-group-label">今日未完成待办</text>
+            <view
+              wx:for="{{pendingTodosForBind}}"
+              wx:key="id"
+              class="bind-item {{boundTask && boundTask.kind === 'todo' && boundTask.id === item.id ? 'bind-item--active' : ''}}"
+              data-kind="todo"
+              data-id="{{item.id}}"
+              data-plan-id=""
+              data-title="{{item.title}}"
+              bindtap="onBindTask"
+            >
+              <text class="bind-item-title">{{item.title}}</text>
+              <text class="bind-item-pick">{{boundTask && boundTask.kind === 'todo' && boundTask.id === item.id ? '已绑定' : '绑定'}}</text>
+            </view>
+          </view>
+
+          <view wx:if="{{pendingPlanTasks.length}}" class="bind-group">
+            <text class="bind-group-label">学习计划待完成任务</text>
+            <view
+              wx:for="{{pendingPlanTasks}}"
+              wx:key="id"
+              class="bind-item {{boundTask && boundTask.kind === 'plan_task' && boundTask.id === item.id ? 'bind-item--active' : ''}}"
+              data-kind="plan_task"
+              data-id="{{item.id}}"
+              data-plan-id="{{item.planId}}"
+              data-title="{{item.title}}"
+              bindtap="onBindTask"
+            >
+              <text class="bind-item-title">{{item.title}}</text>
+              <text class="bind-item-pick">{{boundTask && boundTask.kind === 'plan_task' && boundTask.id === item.id ? '已绑定' : '绑定'}}</text>
+            </view>
+          </view>
+        </block>
+      </view>
+    </view>
 
   <theme-picker
     visible="{{showThemePicker}}"

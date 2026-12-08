@@ -25,6 +25,10 @@ function clearAccountScopedData() {
   removeStorage(STORAGE_KEYS.CONVERSATION_ID);
   removeStorage(STORAGE_KEYS.TIMER);
   removeStorage(STORAGE_KEYS.PENDING_FOCUS);
+  removeStorage(STORAGE_KEYS.AGENT_FOCUS_PRESET);
+  removeStorage(STORAGE_KEYS.AI_OPEN_PANEL);
+  removeStorage(STORAGE_KEYS.FOCUS_TARGET);
+  removeStorage(STORAGE_KEYS.AI_PENDING_PROMPT);
 }
 
 function saveSession(token, user) {

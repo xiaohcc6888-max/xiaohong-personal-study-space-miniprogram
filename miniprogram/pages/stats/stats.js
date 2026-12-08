@@ -115,6 +115,21 @@ Page({
     wx.switchTab({ url: "/pages/ai/ai" });
   },
 
+  onGenerateWeeklyReport() {
+    const s = this.data.summary || {};
+    const prompt = `请根据我的近期学习数据做一次简洁的本周复盘与下周改进建议：近 7 天共专注 ${s.weekMinutes || 0} 分钟（活跃 ${s.activeDays7 || 0}/7 天），连续打卡 ${s.streakDays || 0} 天，累计完成计划任务 ${s.completedTasks || 0}/${s.totalTasks || 0} 项（总进度 ${s.overallProgress || 0}%）。请指出值得肯定的亮点和1–2个可执行优化点。`;
+    writeStorage(STORAGE_KEYS.AI_PENDING_PROMPT, prompt);
+    wx.switchTab({ url: "/pages/ai/ai" });
+  },
+
+  onShareAppMessage() {
+    const s = this.data.summary || {};
+    return {
+      title: `累计专注 ${s.totalMinutes || 0} 分钟，连续打卡 ${s.streakDays || 0} 天｜我的学习空间`,
+      path: "/pages/cover/cover",
+    };
+  },
+
   openPlan(e) {
     const id = e.currentTarget.dataset.id;
     if (!id) return;

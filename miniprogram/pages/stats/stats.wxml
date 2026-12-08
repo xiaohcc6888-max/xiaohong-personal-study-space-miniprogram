@@ -65,7 +65,10 @@
         <text class="section-title">近 7 天专注趋势</text>
         <text class="section-sub">最近 7 天共专注 {{summary.weekMinutes}} 分钟</text>
       </view>
-      <text class="badge">{{summary.sessionCount}} 次记录</text>
+      <view class="trend-badges">
+        <text class="badge badge-streak">连续 {{summary.streakDays}} 天</text>
+        <text class="badge">{{summary.sessionCount}} 次记录</text>
+      </view>
     </view>
 
     <view class="chart-area">
@@ -80,6 +83,11 @@
         <text class="bar-day {{item.isToday ? 'bar-day--today' : ''}}">{{item.weekdayText}}</text>
         <text class="bar-date">{{item.shortDate}}</text>
       </view>
+    </view>
+
+    <view class="weekly-review-row">
+      <text class="weekly-active-text">近 7 天活跃 {{summary.activeDays7}} / 7 天</text>
+      <text class="weekly-review-btn" hover-class="tap-bounce" bindtap="onGenerateWeeklyReport">生成本周复盘 ›</text>
     </view>
   </view>
 

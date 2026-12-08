@@ -997,3 +997,125 @@ button.todo-add-btn:not([size='mini']) {
   padding: 8rpx 12rpx;
   flex-shrink: 0;
 }
+
+.focus-target-bar {
+  margin-top: 16rpx;
+  padding: 12rpx 18rpx;
+  border-radius: 16rpx;
+  background: var(--mp-soft-bg);
+  border: 2rpx dashed var(--mp-soft-border);
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.focus-target-bar--bound {
+  border-style: solid;
+  border-color: var(--mp-accent-border);
+  background: var(--mp-accent-soft);
+}
+
+.focus-target-tag {
+  flex-shrink: 0;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  background: var(--mp-accent);
+  color: var(--mp-on-accent);
+  font-size: 20rpx;
+  font-weight: 700;
+}
+
+.focus-target-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--mp-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-target-placeholder {
+  flex: 1;
+  min-width: 0;
+  font-size: 22rpx;
+  color: var(--mp-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-target-action {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--mp-accent);
+  padding: 2rpx 6rpx;
+}
+
+.focus-target-clear {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  color: var(--mp-muted);
+  padding: 2rpx 6rpx;
+}
+
+.imm-target-pill {
+  max-width: 82vw;
+  margin-top: 16rpx;
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.14);
+  border: 2rpx solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  font-size: 23rpx;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bind-group {
+  margin-bottom: 22rpx;
+}
+
+.bind-group-label {
+  display: block;
+  margin-bottom: 10rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--mp-muted);
+}
+
+.bind-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14rpx;
+  padding: 18rpx 20rpx;
+  margin-bottom: 10rpx;
+  border-radius: 16rpx;
+  background: var(--mp-soft-bg);
+  border: 2rpx solid var(--mp-soft-border);
+}
+
+.bind-item--active {
+  border-color: var(--mp-accent);
+  background: var(--mp-accent-soft);
+}
+
+.bind-item-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 26rpx;
+  color: var(--mp-ink);
+  word-break: break-all;
+}
+
+.bind-item-pick {
+  flex-shrink: 0;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--mp-accent);
+}

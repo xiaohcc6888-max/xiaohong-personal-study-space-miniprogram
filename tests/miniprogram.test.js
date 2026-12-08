@@ -302,10 +302,33 @@ test("statistics aggregation, plan task markdown append, and markdown parser", (
   assert.equal(summary.totalMinutes, 70);
   assert.equal(summary.todayMinutes, 25);
   assert.equal(summary.weekMinutes, 70);
+  assert.equal(summary.activeDays7, 2);
+  assert.equal(summary.streakDays, 2);
   assert.equal(summary.overallProgress, 75);
   assert.equal(summary.recent7Days.length, 7);
   assert.equal(summary.recent7Days[6].isToday, true);
   assert.equal(summary.recent7Days[6].minutes, 25);
+
+  // Streak calculation edge cases
+  assert.equal(stats.computeFocusStreak([], nowMs), 0);
+  assert.equal(
+    stats.computeFocusStreak(
+      [
+        { id: "y1", date: "2026-11-21T02:00:00Z", totalMinutes: 25, checkinId: "focus-y1" },
+        { id: "y2", date: "2026-11-20T02:00:00Z", totalMinutes: 25, checkinId: "focus-y2" },
+        { id: "gap", date: "2026-11-18T02:00:00Z", totalMinutes: 25, checkinId: "focus-gap" },
+      ],
+      nowMs,
+    ),
+    2,
+  );
+  assert.equal(
+    stats.computeFocusStreak(
+      [{ id: "old", date: "2026-11-19T02:00:00Z", totalMinutes: 25, checkinId: "focus-old" }],
+      nowMs,
+    ),
+    0,
+  );
 
   const doc = "# 计划\n\n## 目标\n通过考试\n\n## 任务安排\n- [x] 第一章\n\n## 复盘\n每周总结\n";
   const updated = stats.appendTaskToPlanDocument(doc, "- [ ] 第二章刷题", "计划");
@@ -1150,7 +1173,17 @@ test("ai study agent action header decoding, enableAgent flag, and receipt card 
 
   const statsJs = readMp("pages/stats/stats.js");
   assert.ok(statsJs.includes("openDocsInAi") && statsJs.includes("openAuditInAi") && statsJs.includes("AI_OPEN_PANEL"), "stats.js must link to AI docs & audit drawers");
+  assert.ok(statsJs.includes("onGenerateWeeklyReport") && statsJs.includes("AI_PENDING_PROMPT") && statsJs.includes("onShareAppMessage"), "stats.js must support AI weekly report & share");
+  const statsWxml = readMp("pages/stats/stats.wxml");
+  assert.ok(statsWxml.includes("streakDays") && statsWxml.includes("onGenerateWeeklyReport"), "stats.wxml must render streak badge & weekly report button");
 
   const focusJs = readMp("pages/focus/focus.js");
   assert.ok(focusJs.includes("applyAgentFocusPresetIfNeeded") && focusJs.includes("AGENT_FOCUS_PRESET"), "focus.js must consume AI focus duration presets");
+  assert.ok(focusJs.includes("FOCUS_TARGET") && focusJs.includes("openTaskBindModal") && focusJs.includes("promptCompleteBoundTask") && focusJs.includes("onShareAppMessage"), "focus.js must support bound task completion & share");
+  const focusWxmlSrc2 = readMp("pages/focus/focus.wxml");
+  assert.ok(focusWxmlSrc2.includes("showTaskBindModal") && focusWxmlSrc2.includes("imm-target-pill") && focusWxmlSrc2.includes("focus-target-bar"), "focus.wxml must render task binding UI and root modal");
+
+  const coverJs = readMp("pages/cover/cover.js");
+  assert.ok(coverJs.includes("onShareAppMessage"), "cover.js must support native share");
+  assert.ok(aiJs.includes("AI_PENDING_PROMPT"), "ai.js must consume pending weekly report prompt");
 });

@@ -204,4 +204,11 @@ Page({
       }, 100);
     });
   },
+
+  onShareAppMessage() {
+    return {
+      title: "杭师大个人学习空间｜3D 校园封面 · 课表 · 计划 · AI 助教",
+      path: "/pages/cover/cover",
+    };
+  },
 });
