@@ -25,6 +25,31 @@ function isFocusRecord(record) {
   return Boolean(record && typeof record.checkinId === "string" && record.checkinId.startsWith("focus-"));
 }
 
+/** 按北京时间自然日计算连续专注打卡天数（今天有则从今天倒推，今天尚未打卡但昨天有则从昨天倒推）。 */
+function computeFocusStreak(focusRecords, nowMs) {
+  const now = nowMs || Date.now();
+  const activeDates = new Set();
+  (Array.isArray(focusRecords) ? focusRecords : []).forEach((rec) => {
+    if (!isFocusRecord(rec) || (Number(rec.totalMinutes) || 0) <= 0) return;
+    const key = toBeijingDateKey(rec.date);
+    if (key) activeDates.add(key);
+  });
+  if (!activeDates.size) return 0;
+
+  const todayKey = getBeijingParts(now).dateText;
+  const startOffset = activeDates.has(todayKey) ? 0 : 1;
+  let streak = 0;
+  for (let offset = startOffset; offset < 365; offset += 1) {
+    const dayKey = getBeijingParts(now - offset * 86400 * 1000).dateText;
+    if (activeDates.has(dayKey)) {
+      streak += 1;
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
 function buildRecent7Days(focusRecords, nowMs) {
   const now = nowMs || Date.now();
   const todayParts = getBeijingParts(now);
@@ -81,6 +106,8 @@ function summarizeStatistics(viewData, statsData, nowMs) {
   const completedTasks = plans.reduce((sum, p) => sum + (Number(p.completedTasks) || 0), 0);
   const recent7Days = buildRecent7Days(focusRecords, nowMs);
   const weekMinutes = recent7Days.reduce((sum, d) => sum + d.minutes, 0);
+  const activeDays7 = recent7Days.filter((d) => d.minutes > 0).length;
+  const streakDays = computeFocusStreak(focusRecords, nowMs);
 
   const recentFocusList = focusRecords.slice(0, 12).map((rec) => {
     const ms = parseIsoMs(rec.date);
@@ -98,6 +125,8 @@ function summarizeStatistics(viewData, statsData, nowMs) {
     totalHoursText: (totalMinutes / 60).toFixed(1),
     todayMinutes: Math.round(todayMinutes),
     weekMinutes: Math.round(weekMinutes),
+    activeDays7,
+    streakDays,
     sessionCount: focusRecords.length,
     totalPlans: plans.length,
     totalTasks,
@@ -210,6 +239,7 @@ module.exports = {
   toBeijingDateKey,
   isFocusRecord,
   buildRecent7Days,
+  computeFocusStreak,
   summarizeStatistics,
   appendTaskToPlanDocument,
   sortPlanTasks,

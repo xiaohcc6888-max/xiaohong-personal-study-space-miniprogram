@@ -145,16 +145,24 @@ Page({
     themeUtil.applyTheme(this);
     this.setData({ pageActive: true, pageReady: true });
     if (!auth.ensureLoggedIn()) return;
-    this.loadInitial();
     const pendingPanel = readStorage(STORAGE_KEYS.AI_OPEN_PANEL);
-    if (pendingPanel) {
-      removeStorage(STORAGE_KEYS.AI_OPEN_PANEL);
+    const pendingPrompt = readStorage(STORAGE_KEYS.AI_PENDING_PROMPT);
+    if (pendingPanel) removeStorage(STORAGE_KEYS.AI_OPEN_PANEL);
+    if (pendingPrompt) removeStorage(STORAGE_KEYS.AI_PENDING_PROMPT);
+
+    this.loadInitial().then(() => {
       if (pendingPanel === "docs") {
         this.openSavedDocsPicker();
       } else if (pendingPanel === "audit") {
         this.openAuditDrawer();
+      } else if (pendingPrompt) {
+        if (!this._sendingLock && !this.data.sending) {
+          this.sendMessage(pendingPrompt);
+        } else {
+          this.setData({ inputText: pendingPrompt });
+        }
       }
-    }
+    });
   },
 
   onHide() {

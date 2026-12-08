@@ -4,7 +4,7 @@ const timerUtil = require("../../utils/timer");
 const campusDay = require("../../utils/campus-day");
 const themeUtil = require("../../utils/theme");
 const ambient = require("../../utils/ambient");
-const { STORAGE_KEYS, readStorage, removeStorage } = require("../../utils/config");
+const { STORAGE_KEYS, readStorage, writeStorage, removeStorage } = require("../../utils/config");
 const validate = require("../../utils/validate");
 const reminder = require("../../utils/reminder");
 
@@ -65,6 +65,10 @@ Page({
     loadingTodos: false,
     addingTodo: false,
     errorMsg: "",
+    boundTask: null,
+    showTaskBindModal: false,
+    pendingTodosForBind: [],
+    pendingPlanTasks: [],
   },
 
   _tickHandle: null,
@@ -75,7 +79,12 @@ Page({
   onLoad() {
     this._justLoaded = true;
     themeUtil.applyTheme(this);
-    this.setData({ authReady: auth.isLoggedIn(), pageReady: true });
+    const savedTarget = readStorage(STORAGE_KEYS.FOCUS_TARGET);
+    this.setData({
+      authReady: auth.isLoggedIn(),
+      pageReady: true,
+      boundTask: savedTarget && savedTarget.id ? savedTarget : null,
+    });
     this.syncTimerFromStorage();
     this.updateClock();
   },
@@ -86,7 +95,12 @@ Page({
     if (!fromLoad) {
       themeUtil.applyTheme(this);
     }
-    this.setData({ pageActive: true, pageReady: true });
+    const savedTarget = readStorage(STORAGE_KEYS.FOCUS_TARGET);
+    this.setData({
+      pageActive: true,
+      pageReady: true,
+      boundTask: savedTarget && savedTarget.id ? savedTarget : null,
+    });
     if (!auth.ensureLoggedIn()) {
       if (this.data.authReady) this.setData({ authReady: false });
       return;
@@ -264,6 +278,38 @@ Page({
       duration: 2000,
     });
     this.retrySyncFocus(false);
+    this.promptCompleteBoundTask(session);
+  },
+
+  promptCompleteBoundTask(session) {
+    const target = this.data.boundTask;
+    if (!target || !target.id) return;
+    wx.showModal({
+      title: "专注目标已完成？",
+      content: `刚结束 ${session.durationMinutes} 分钟专注，是否将「${target.title}」标为已完成？`,
+      confirmText: "标为完成",
+      cancelText: "暂不",
+      success: (res) => {
+        if (!res.confirm) return;
+        const req =
+          target.kind === "plan_task" && target.planId
+            ? api.patch(`/api/plans/${encodeURIComponent(target.planId)}/tasks`, {
+                taskId: target.id,
+                status: "done",
+              })
+            : api.patch(`/api/todos/${encodeURIComponent(target.id)}`, { completed: true });
+        req
+          .then(() => {
+            removeStorage(STORAGE_KEYS.FOCUS_TARGET);
+            this.setData({ boundTask: null });
+            this.loadDashboardData();
+            wx.showToast({ title: "已勾选完成目标任务", icon: "success" });
+          })
+          .catch((err) => {
+            wx.showToast({ title: (err && err.message) || "同步任务状态失败", icon: "none" });
+          });
+      },
+    });
   },
 
   retrySyncFocus(silent) {
@@ -475,8 +521,11 @@ Page({
         const todos = (todoRes && todoRes.todos) || [];
         const courses = (scheduleRes && scheduleRes.courses) || [];
         const doneCount = todos.filter((t) => t.completed).length;
+        const pendingPlanTasks = (ctxRes && ctxRes.today && ctxRes.today.pendingTasks) || [];
         this.setData({
           todos,
+          pendingTodosForBind: todos.filter((t) => !t.completed),
+          pendingPlanTasks,
           doneTodoCount: doneCount,
           pendingTodoCount: todos.length - doneCount,
           courses,
@@ -516,6 +565,7 @@ Page({
         const doneCount = nextTodos.filter((t) => t.completed).length;
         this.setData({
           todos: nextTodos,
+          pendingTodosForBind: nextTodos.filter((t) => !t.completed),
           doneTodoCount: doneCount,
           pendingTodoCount: nextTodos.length - doneCount,
           newTodoTitle: "",
@@ -544,11 +594,17 @@ Page({
       .map((t) => (t.id === id ? Object.assign({}, t, { completed: nextCompleted }) : t))
       .sort((a, b) => Number(a.completed) - Number(b.completed));
     const doneCount = updated.filter((t) => t.completed).length;
-    this.setData({
+    const patch = {
       todos: updated,
+      pendingTodosForBind: updated.filter((t) => !t.completed),
       doneTodoCount: doneCount,
       pendingTodoCount: updated.length - doneCount,
-    });
+    };
+    if (nextCompleted && this.data.boundTask && this.data.boundTask.kind === "todo" && this.data.boundTask.id === id) {
+      patch.boundTask = null;
+      removeStorage(STORAGE_KEYS.FOCUS_TARGET);
+    }
+    this.setData(patch);
     api
       .patch(`/api/todos/${id}`, { completed: nextCompleted })
       .then(() => {
@@ -587,11 +643,17 @@ Page({
             delete this._deletingTodoIds[id];
             const nextTodos = this.data.todos.filter((t) => t.id !== id);
             const doneCount = nextTodos.filter((t) => t.completed).length;
-            this.setData({
+            const patch = {
               todos: nextTodos,
+              pendingTodosForBind: nextTodos.filter((t) => !t.completed),
               doneTodoCount: doneCount,
               pendingTodoCount: nextTodos.length - doneCount,
-            });
+            };
+            if (this.data.boundTask && this.data.boundTask.kind === "todo" && this.data.boundTask.id === id) {
+              patch.boundTask = null;
+              removeStorage(STORAGE_KEYS.FOCUS_TARGET);
+            }
+            this.setData(patch);
           })
           .catch((err) => {
             delete this._deletingTodoIds[id];
@@ -599,5 +661,52 @@ Page({
           });
       },
     });
+  },
+
+  noop() {},
+
+  openTaskBindModal() {
+    this.setData({
+      showTaskBindModal: true,
+      pendingTodosForBind: (this.data.todos || []).filter((t) => !t.completed),
+    });
+  },
+
+  closeTaskBindModal() {
+    this.setData({ showTaskBindModal: false });
+  },
+
+  onBindTask(e) {
+    const { kind, id, planId, title } = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    if (!id || !title) return;
+    const boundTask = {
+      kind: kind || "todo",
+      id,
+      planId: planId || "",
+      title,
+    };
+    writeStorage(STORAGE_KEYS.FOCUS_TARGET, boundTask);
+    this.setData({
+      boundTask,
+      showTaskBindModal: false,
+    });
+    wx.showToast({ title: "已绑定专注目标", icon: "success" });
+  },
+
+  onClearBoundTask() {
+    removeStorage(STORAGE_KEYS.FOCUS_TARGET);
+    this.setData({ boundTask: null });
+  },
+
+  onShareAppMessage() {
+    const mins = this.data.todayFocusMinutes || 0;
+    const target = this.data.boundTask;
+    const title = target
+      ? `正在专注「${target.title}」· 今日已专注 ${mins} 分钟`
+      : `今日已专注 ${mins} 分钟，一起保持节奏｜个人学习空间`;
+    return {
+      title,
+      path: "/pages/cover/cover",
+    };
   },
 });
