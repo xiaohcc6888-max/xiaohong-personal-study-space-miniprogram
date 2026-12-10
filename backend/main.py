@@ -440,6 +440,9 @@ def ai_system_prompt(kind,snapshot,document="",enable_agent=False,fallback_agent
     )
     common=(
         "你是个人学习空间里的学习助手。用中文回答，内容具体、简洁、可执行。"
+        "【时间基准硬约束】当前真实北京时间以系统最新注入的「当前时间（北京时间）」与本轮实时时间校准为准；"
+        "历史对话可能发生在更早时段甚至几天前，历史消息中出现过的任何具体时间点、上午/下午/晚上判断或“下一节课”都已过时，"
+        "严禁沿用或顺延推算历史消息里的时间。回答“现在几点”或安排接下来的任务时，必须严格使用当前最新北京时间。"
         "先读取下面的当前时间、今天和明天课程、今日待办、未完成任务、计划与专注记录，再回答。"
         "如果现在是 18:00 之后，今天白天和课程已经结束：不要再安排今天的课，优先安排今晚能收尾的小任务，并把重点放到明天。"
         "用户问“明天”“周四”或“接下来”时，必须使用下面给出的明天日期、星期和课程；没有记录就明确说没有课程记录，不要回答不知道。"
@@ -486,6 +489,25 @@ def ai_system_prompt(kind,snapshot,document="",enable_agent=False,fallback_agent
         doc_body=str(attached_doc.get("content") or "")[:20000]
         text+=f"\n\n【用户当前附加文档：《{doc_title}》（已从 Word/PDF/Markdown 解析为文本，请优先围绕该文档进行总结、拆解或问答）】\n{doc_body}"
     return text
+
+
+def build_ai_prompt_messages(system,messages,moment=None):
+    current_moment=moment or beijing_now()
+    recent=[
+        {
+            "role": m.role if hasattr(m,"role") else m["role"],
+            "content": m.content if hasattr(m,"content") else m["content"],
+        }
+        for m in messages[-8:]
+    ]
+    if recent and recent[-1]["role"]=="user":
+        clock_tag=(
+            f"[系统实时时间校准：现在是北京时间 {current_moment.strftime('%Y-%m-%d %H:%M')}，"
+            f"周{WEEKDAY_NAMES[current_moment.isoweekday()-1]}，{day_part(current_moment.hour)}。"
+            "历史消息可能来自更早时段或几天前，其内容里的旧时间已过时，请严格以本实时时间为准回答]\n"
+        )
+        recent[-1]["content"]=clock_tag+recent[-1]["content"]
+    return [{"role":"system","content":system}]+recent
 
 
 def plan_hash(plan):
@@ -1043,9 +1065,7 @@ def ai_chat(data: AiChatInput,auth=Depends(current),session=Depends(db)):
         }
     snapshot = study_snapshot(session, user_id, include_week=True)
     system = ai_system_prompt(kind, snapshot, document, enable_agent=enable_agent, attached_doc=attached_doc)
-    prompt_messages = [{"role": "system", "content": system}] + [
-        {"role": m.role, "content": m.content} for m in messages[-8:]
-    ]
+    prompt_messages = build_ai_prompt_messages(system, messages)
     new_conversation = not data.conversationId
     if data.conversationId:
         conversation = owned(session, "Conversation", data.conversationId, user_id)
@@ -1133,7 +1153,7 @@ def ai_chat(data: AiChatInput,auth=Depends(current),session=Depends(db)):
             answer = ""
 
             if resp1.status_code in (400, 422):
-                fallback_system = ai_system_prompt(kind, snapshot, document, enable_agent=True, fallback_agent=True)
+                fallback_system = ai_system_prompt(kind, snapshot, document, enable_agent=True, fallback_agent=True, attached_doc=attached_doc)
                 fallback_messages = [{"role": "system", "content": fallback_system}] + prompt_messages[1:]
                 resp_fb = post_chat({"model": model, "messages": fallback_messages, "temperature": 0.4, "max_tokens": 1600, "stream": False})
                 raise_upstream_error(resp_fb)

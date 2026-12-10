@@ -7,6 +7,7 @@ const { STORAGE_KEYS, readStorage, writeStorage, removeStorage } = require("../.
 const validate = require("../../utils/validate");
 const agentActions = require("../../utils/agent-actions");
 const timerUtil = require("../../utils/timer");
+const statsUtil = require("../../utils/stats");
 
 const DEFAULT_SUGGESTIONS = ["今天先做什么", "帮我安排今晚", "新建一个复习计划", "设一个2小时专注计时"];
 const DOC_SUGGESTIONS = ["总结这份文档的核心重点", "提炼考前复习要点与自测题", "根据这份文档建一个复习计划", "逐章梳理知识框架"];
@@ -85,8 +86,16 @@ function decorateMessage(msg) {
   };
 }
 
+function formatBeijingClock(nowMs) {
+  const ts = typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
+  const bj = new Date(ts + 8 * 3600000);
+  const pad = (n) => (n < 10 ? `0${n}` : String(n));
+  return `${bj.getUTCFullYear()}-${pad(bj.getUTCMonth() + 1)}-${pad(bj.getUTCDate())} ${pad(bj.getUTCHours())}:${pad(bj.getUTCMinutes())}`;
+}
+
 function buildContextSummary(ctx) {
-  if (!ctx) return "";
+  const clockPrefix = `当前时间（北京时间）：${formatBeijingClock(Date.now())}。`;
+  if (!ctx) return clockPrefix;
   const today = ctx.today || {};
   const courses = today.courses || [];
   const courseStr = courses.length
@@ -94,7 +103,7 @@ function buildContextSummary(ctx) {
     : "今天没有课程";
   const pending = today.pendingTasks || [];
   const pendingStr = pending.length ? pending.map((t) => t.title).join("、") : "暂无待办";
-  return `今天是 ${ctx.date || ""} 周${ctx.weekday || ""}。${courseStr}。待办：${pendingStr}。今日已完成 ${today.completedCount || 0} 项，专注 ${today.focusMinutes || 0} 分钟。`;
+  return `${clockPrefix}今天是 ${ctx.date || ""} 周${ctx.weekday || ""}。${courseStr}。待办：${pendingStr}。今日已完成 ${today.completedCount || 0} 项，专注 ${today.focusMinutes || 0} 分钟。`;
 }
 
 Page({
@@ -258,6 +267,14 @@ Page({
       const currentId = activeId || savedId;
       const found = conversations.find((c) => c.id === currentId);
       if (found && !this.data.messages.length) {
+        if (!activeId) {
+          const convDay = statsUtil.toBeijingDateKey(found.updatedAt || found.createdAt);
+          const todayDay = statsUtil.toBeijingDateKey(Date.now());
+          if (convDay && todayDay && convDay !== todayDay) {
+            removeStorage(STORAGE_KEYS.CONVERSATION_ID);
+            return;
+          }
+        }
         this.loadConversationMessages(found.id, found.title);
       }
     });

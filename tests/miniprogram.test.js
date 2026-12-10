@@ -1211,4 +1211,9 @@ test("ai study agent action header decoding, enableAgent flag, and receipt card 
   const plansJs = readMp("pages/plans/plans.js");
   assert.ok(plansJs.includes("_savingDocLock") && plansJs.includes("_deletingDocIds"), "plans.js must protect doc create/edit/delete with locks");
   assert.ok(plansJs.includes("/api/documents") && plansJs.includes("AI_ATTACH_DOC") && plansJs.includes("PLANS_OPEN_TAB"), "plans.js must wire document CRUD and AI handoff");
+
+  assert.ok(
+    aiJs.includes("formatBeijingClock") && aiJs.includes("toBeijingDateKey") && aiJs.includes("convDay !== todayDay"),
+    "ai.js must inject live Beijing clock and skip cross-day auto-restore of CONVERSATION_ID",
+  );
 });

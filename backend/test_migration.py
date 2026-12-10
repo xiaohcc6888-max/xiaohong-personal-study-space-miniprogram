@@ -1022,6 +1022,25 @@ class MigrationTests(unittest.TestCase):
         todo_only = self.a.get('/api/agent/decisions', params={'type': 'tool:add_todo'}).json()
         self.assertEqual(len(todo_only['decisions']), 1)
 
+    def test_ai_prompt_messages_live_time_anchor(self):
+        from datetime import datetime
+        stale_history = [
+            {'role': 'user', 'content': '今天先做什么'},
+            {'role': 'assistant', 'content': '现在是 10:16，离 10:40 的《移动项目开发》还有 24 分钟'},
+            {'role': 'user', 'content': '你说现在几点？'},
+        ]
+        fixed_moment = datetime(2026, 12, 10, 19, 47)
+        sys_prompt = main.ai_system_prompt('companion', '当前时间（北京时间）：2026-12-10 19:47，周四，晚上。', enable_agent=False)
+        self.assertIn('时间基准硬约束', sys_prompt)
+        built = main.build_ai_prompt_messages(sys_prompt, stale_history, moment=fixed_moment)
+        self.assertEqual(built[0]['role'], 'system')
+        self.assertIn('2026-12-10 19:47', built[-1]['content'])
+        self.assertIn('周四', built[-1]['content'])
+        self.assertIn('晚上', built[-1]['content'])
+        self.assertTrue(built[-1]['content'].endswith('你说现在几点？'))
+        # Must not mutate caller history objects (prevents leaking tag into DB)
+        self.assertEqual(stale_history[-1]['content'], '你说现在几点？')
+
 
 class CacheTests(unittest.TestCase):
     def test_redis_isolation_invalidation_and_shared_limit(self):
